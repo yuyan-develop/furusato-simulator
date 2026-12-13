@@ -1,0 +1,33 @@
+# ふるさと納税シミュレーターの計算テスト
+#
+# push / PR で node tests/calc-tests.mjs を実行する。
+# テストは 2026年分（令和8年分）のルールで限度額を検証する。
+# index.html の計算式が古い間はテストは失敗する（それが目的）。
+# 計算式の根拠と変更点は NOTES-formula-2026.md を参照。
+#
+# 注意: このファイルは GitHub API 経由では上げられない
+# （Muse の GitHub 連携に workflows 権限がないため）。
+# GitHub の画面から直接追加すること。
+
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run calculation tests
+        run: node tests/calc-tests.mjs
