@@ -131,6 +131,7 @@ details.advanced summary::-webkit-details-marker{display:none}
 .detail-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}
 .detail-table th,.detail-table td{padding:7px 2px;border-bottom:1px solid var(--line);text-align:left}.detail-table th{color:var(--ink-2);font-weight:600}.detail-table td{text-align:right;font-weight:800}
 details.more summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--green);padding:8px 0}
+details.more{margin-top:14px}
 .formula{background:var(--surface-2);border-radius:12px;padding:12px 14px;font-size:12.5px;color:var(--ink-2);line-height:1.7}.formula code{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--ink)}
 
 /* Donation form + checklist */
@@ -326,6 +327,8 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
           <p class="verdict-sub" id="verdictSub">—</p>
         </div>
         <a class="cta-next" href="#my-list">次へ：寄付を追加して申請を管理する →</a>
+        <details class="more" id="breakdownBox">
+          <summary>控除の内訳と計算の詳細を見る</summary>
         <div class="breakdown">
           <h3>上限まで寄付した場合の控除の内訳</h3>
           <div class="bd-row"><span>所得税</span><span class="bar"><i id="barIncome" style="background:var(--green);width:0%"></i></span><span class="num" id="amtIncome">—</span></div>
@@ -340,6 +343,7 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
           <tr><th>住民税所得割額（住宅ローン控除前）</th><td class="num" id="dLevy">—</td></tr>
           <tr id="rowEffLimit" hidden><th>実効上限額（住宅ローン控除後の所得割で計算）</th><td class="num" id="dEffLimit">—</td></tr>
         </table>
+        </details>
         <details class="more"><summary>計算式を見る</summary><div class="formula">上限額 ＝ <code>住民税所得割額 × 20％ ÷（90％ − 所得税率 × 1.021）＋ 2,000円</code><br>住民税（特例分）の天井「所得割額の20％」から逆算しています。1.021は復興特別所得税分です。所得割額は住宅ローン控除を引く前の金額を使います。所得税率は課税所得から判定する簡易法のため、税率の境界付近では実際の上限額とずれることがある既知の近似です。</div></details>
       </div>
     </div>
@@ -424,6 +428,8 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
   <section id="howto" aria-labelledby="howto-title">
     <div class="sec-head"><span class="step-no">3</span><h2 id="howto-title">申請する</h2></div>
     <p class="sec-sub">オンライン申請なら、マイナンバーカードでその場で完了します。窓口は寄付したサイトによって異なるので、チェックリストの「申請窓口」を確認してください。</p>
+    <details class="more" id="howtoStepsBox">
+      <summary>申請に必要なものと申請したあとの手順を見る</summary>
     <div class="steps-grid">
       <div class="card steps-card">
         <h3>用意するもの</h3>
@@ -444,6 +450,7 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
         </ul>
       </div>
     </div>
+    </details>
 
     <div class="faq">
       <details><summary>上限を超えて寄付したらどうなりますか？</summary><p>寄付自体はできますが、超えた分は控除されず、自己負担が2,000円より増えます。このページでは、超過分を加えた自己負担の目安も表示します。</p></details>
