@@ -447,9 +447,88 @@ body.sheet-open{overflow:hidden}
   <a href="#my-list">寄付を追加</a>
 </div>
 
+<div class="sheet-overlay" id="settingsOverlay" hidden>
+  <div class="sheet" id="settingsSheet" role="dialog" aria-modal="true" aria-labelledby="settingsSheetTitle">
+    <div class="sheet-head">
+      <h2 id="settingsSheetTitle" tabindex="-1">年収と家族構成の設定</h2>
+      <button type="button" class="sheet-close" id="settingsCloseBtn" aria-label="設定を閉じる">×</button>
+    </div>
+      <div class="card form-card">
+        <div class="field">
+          <div class="field-head">
+            <label class="title" for="incomeNum">給与収入（年収）</label>
+            <div class="yen-input"><input type="number" id="incomeNum" class="num" min="100" max="2000" step="10" value="500" inputmode="numeric"><span class="unit">万円</span></div>
+          </div>
+          <input type="range" id="incomeRange" min="200" max="1200" step="10" value="500" aria-label="年収スライダー">
+          <div class="range-marks"><span>200万</span><span>500万</span><span>800万</span><span>1,200万</span></div>
+          <div class="presets" role="group" aria-label="年収の目安">
+            <button type="button" data-income="400">400万円</button>
+            <button type="button" data-income="500">500万円</button>
+            <button type="button" data-income="600">600万円</button>
+            <button type="button" data-income="800">800万円</button>
+            <button type="button" data-income="1000">1,000万円</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="title" id="familyLabel" style="margin-bottom:8px">家族構成</div>
+          <div class="segmented" role="radiogroup" aria-labelledby="familyLabel">
+            <label><input type="radio" name="family" value="single" checked>独身・共働き<br>（配偶者控除なし）</label>
+            <label><input type="radio" name="family" value="spouse">配偶者あり<br>（扶養内）</label>
+            <label><input type="radio" name="family" value="spouse-work">配偶者あり<br>（扶養外）</label>
+          </div>
+          <p class="hint">「扶養内」は配偶者の年収123万円以下で配偶者控除が受けられる前提です。</p>
+        </div>
+
+        <div class="field">
+          <div class="title" id="depLabel" style="margin-bottom:8px">扶養親族</div>
+          <div class="dep-grid" role="group" aria-labelledby="depLabel">
+            <div class="dep"><label for="depSpecific">特定扶養（19〜22歳）</label><select id="depSpecific"><option value="0" selected>0人</option><option value="1">1人</option><option value="2">2人</option><option value="3">3人</option></select></div>
+            <div class="dep"><label for="depGeneral">一般扶養（16〜18歳・23〜69歳）</label><select id="depGeneral"><option value="0" selected>0人</option><option value="1">1人</option><option value="2">2人</option><option value="3">3人</option></select></div>
+            <div class="dep"><label for="depElderly">老人扶養（70歳以上）</label><select id="depElderly"><option value="0" selected>0人</option><option value="1">1人</option><option value="2">2人</option></select></div>
+          </div>
+          <p class="hint">16歳未満は現在の制度では控除対象外のため、含みません。</p>
+        </div>
+
+        <details class="advanced" id="advancedBox">
+          <summary>詳細設定（社会保険料・住宅ローンなど）<span aria-hidden="true">＋</span></summary>
+          <div class="adv-grid">
+            <div class="mini-field">
+              <label for="socialNum">社会保険料控除</label>
+              <div class="row"><input type="number" id="socialNum" class="mini-input num" min="0" max="400" step="1" value="73" inputmode="numeric"><span class="unit">万円</span></div>
+              <div class="auto-row"><label><input type="checkbox" id="socialAuto" checked>年収から自動推計する</label></div>
+              <p class="hint">源泉徴収票の金額が分かれば、自動推計を外して入力すると精度が上がります。</p>
+            </div>
+            <div class="mini-field">
+              <label for="otherNum">その他の所得控除</label>
+              <div class="row"><input type="number" id="otherNum" class="mini-input num" min="0" max="500" step="1" value="0" inputmode="numeric"><span class="unit">万円</span></div>
+              <p class="hint">iDeCo・医療費・生命保険料控除などの合計</p>
+            </div>
+            <div class="mini-field">
+              <label for="housingNum">住宅ローン控除（住民税分）</label>
+              <div class="row"><input type="number" id="housingNum" class="mini-input num" min="0" max="50" step="1" value="0" inputmode="numeric"><span class="unit">万円</span></div>
+              <p class="hint">所得税で引ききれず住民税から控除される分。寄付の上限額そのものは変わりませんが、住民税から実際に差し引ける額が減るため、住宅ローン控除を引いた後の所得割で計算した「実効上限額」もあわせて表示します。</p>
+            </div>
+            <div class="mini-field">
+              <label for="donatedNum">すでに寄付した金額</label>
+              <div class="row"><input type="number" id="donatedNum" class="mini-input num" min="0" max="2000000" step="1000" value="0" inputmode="numeric"><span class="unit">円</span></div>
+              <p class="hint">下のチェックリストに追加すると、合計がここに自動で反映されます。</p>
+            </div>
+          </div>
+        </details>
+      </div>
+    <div class="sheet-foot">
+      <button type="button" class="add-btn" id="settingsDoneBtn">設定を閉じる</button>
+    </div>
+  </div>
+</div>
+<div id="sheetStatus" class="sr-only" aria-live="polite"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
 <script>
 (function(){
 "use strict";
+function boot(){
 var $=function(id){return document.getElementById(id)};
 var yen=function(n){return Math.round(n).toLocaleString("ja-JP")+"円"};
 var incomeRange=$("incomeRange"),incomeNum=$("incomeNum"),socialNum=$("socialNum"),socialAuto=$("socialAuto"),otherNum=$("otherNum"),housingNum=$("housingNum"),donatedNum=$("donatedNum");
@@ -1021,84 +1100,13 @@ setInterval(function(){
     updateCountdown();
   }
 },60000);
+}
+/* Initialisation runs after the DOM is ready: a classic <script> cannot
+   use defer, and element lookups below must not run before the markup
+   exists (see the 2026-12-13 settings-sheet bug). */
+if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",boot);}else{boot();}
 })();
 </script>
-<div class="sheet-overlay" id="settingsOverlay" hidden>
-  <div class="sheet" id="settingsSheet" role="dialog" aria-modal="true" aria-labelledby="settingsSheetTitle">
-    <div class="sheet-head">
-      <h2 id="settingsSheetTitle" tabindex="-1">年収と家族構成の設定</h2>
-      <button type="button" class="sheet-close" id="settingsCloseBtn" aria-label="設定を閉じる">×</button>
-    </div>
-      <div class="card form-card">
-        <div class="field">
-          <div class="field-head">
-            <label class="title" for="incomeNum">給与収入（年収）</label>
-            <div class="yen-input"><input type="number" id="incomeNum" class="num" min="100" max="2000" step="10" value="500" inputmode="numeric"><span class="unit">万円</span></div>
-          </div>
-          <input type="range" id="incomeRange" min="200" max="1200" step="10" value="500" aria-label="年収スライダー">
-          <div class="range-marks"><span>200万</span><span>500万</span><span>800万</span><span>1,200万</span></div>
-          <div class="presets" role="group" aria-label="年収の目安">
-            <button type="button" data-income="400">400万円</button>
-            <button type="button" data-income="500">500万円</button>
-            <button type="button" data-income="600">600万円</button>
-            <button type="button" data-income="800">800万円</button>
-            <button type="button" data-income="1000">1,000万円</button>
-          </div>
-        </div>
 
-        <div class="field">
-          <div class="title" id="familyLabel" style="margin-bottom:8px">家族構成</div>
-          <div class="segmented" role="radiogroup" aria-labelledby="familyLabel">
-            <label><input type="radio" name="family" value="single" checked>独身・共働き<br>（配偶者控除なし）</label>
-            <label><input type="radio" name="family" value="spouse">配偶者あり<br>（扶養内）</label>
-            <label><input type="radio" name="family" value="spouse-work">配偶者あり<br>（扶養外）</label>
-          </div>
-          <p class="hint">「扶養内」は配偶者の年収123万円以下で配偶者控除が受けられる前提です。</p>
-        </div>
-
-        <div class="field">
-          <div class="title" id="depLabel" style="margin-bottom:8px">扶養親族</div>
-          <div class="dep-grid" role="group" aria-labelledby="depLabel">
-            <div class="dep"><label for="depSpecific">特定扶養（19〜22歳）</label><select id="depSpecific"><option value="0" selected>0人</option><option value="1">1人</option><option value="2">2人</option><option value="3">3人</option></select></div>
-            <div class="dep"><label for="depGeneral">一般扶養（16〜18歳・23〜69歳）</label><select id="depGeneral"><option value="0" selected>0人</option><option value="1">1人</option><option value="2">2人</option><option value="3">3人</option></select></div>
-            <div class="dep"><label for="depElderly">老人扶養（70歳以上）</label><select id="depElderly"><option value="0" selected>0人</option><option value="1">1人</option><option value="2">2人</option></select></div>
-          </div>
-          <p class="hint">16歳未満は現在の制度では控除対象外のため、含みません。</p>
-        </div>
-
-        <details class="advanced" id="advancedBox">
-          <summary>詳細設定（社会保険料・住宅ローンなど）<span aria-hidden="true">＋</span></summary>
-          <div class="adv-grid">
-            <div class="mini-field">
-              <label for="socialNum">社会保険料控除</label>
-              <div class="row"><input type="number" id="socialNum" class="mini-input num" min="0" max="400" step="1" value="73" inputmode="numeric"><span class="unit">万円</span></div>
-              <div class="auto-row"><label><input type="checkbox" id="socialAuto" checked>年収から自動推計する</label></div>
-              <p class="hint">源泉徴収票の金額が分かれば、自動推計を外して入力すると精度が上がります。</p>
-            </div>
-            <div class="mini-field">
-              <label for="otherNum">その他の所得控除</label>
-              <div class="row"><input type="number" id="otherNum" class="mini-input num" min="0" max="500" step="1" value="0" inputmode="numeric"><span class="unit">万円</span></div>
-              <p class="hint">iDeCo・医療費・生命保険料控除などの合計</p>
-            </div>
-            <div class="mini-field">
-              <label for="housingNum">住宅ローン控除（住民税分）</label>
-              <div class="row"><input type="number" id="housingNum" class="mini-input num" min="0" max="50" step="1" value="0" inputmode="numeric"><span class="unit">万円</span></div>
-              <p class="hint">所得税で引ききれず住民税から控除される分。寄付の上限額そのものは変わりませんが、住民税から実際に差し引ける額が減るため、住宅ローン控除を引いた後の所得割で計算した「実効上限額」もあわせて表示します。</p>
-            </div>
-            <div class="mini-field">
-              <label for="donatedNum">すでに寄付した金額</label>
-              <div class="row"><input type="number" id="donatedNum" class="mini-input num" min="0" max="2000000" step="1000" value="0" inputmode="numeric"><span class="unit">円</span></div>
-              <p class="hint">下のチェックリストに追加すると、合計がここに自動で反映されます。</p>
-            </div>
-          </div>
-        </details>
-      </div>
-    <div class="sheet-foot">
-      <button type="button" class="add-btn" id="settingsDoneBtn">設定を閉じる</button>
-    </div>
-  </div>
-</div>
-<div id="sheetStatus" class="sr-only" aria-live="polite"></div>
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

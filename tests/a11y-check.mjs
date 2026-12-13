@@ -72,6 +72,41 @@ for (const [i, [mode, bg]] of [["light", "#f2f5f1"], ["dark", "#0f1410"]].entrie
 // 10. 見出し順 (h1 が1つ、h2 の前に h1 がある)
 const headings = [...html.matchAll(/<h([1-6])[^>]*>/g)].map((m) => +m[1]);
 check("single h1, heading order", headings.filter((h) => h === 1).length === 1 && headings.every((h, i) => i === 0 || h <= headings[i - 1] + 1), headings.join(","));
+// 11. スクリプトが参照する要素は <script> より前に存在すること
+// 2026-12-13 の不具合: 設定ボトムシートのマークアップが </script> の後にあり、
+// 初期化が null 参照で落ちて設定ボタンが反応しなくなった。その再発防止。
+// formulaYear は存在しない要素だが参照が `if(fy)` で null ガードされているため例外とする。
+const scriptStart = html.indexOf("<script>");
+const scriptEnd = html.indexOf("</script>", scriptStart);
+const beforeScript = scriptStart === -1 ? "" : html.slice(0, scriptStart);
+const scriptBody = scriptStart === -1 || scriptEnd === -1 ? "" : html.slice(scriptStart, scriptEnd);
+const scriptIds = new Set([
+  ...scriptBody.matchAll(/\$\("([^"]+)"\)/g),
+  ...scriptBody.matchAll(/getElementById\(["']([^"']+)["']\)/g),
+].map((m) => m[1]));
+const missingIds = [...scriptIds].filter(
+  (id) => id !== "formulaYear" && !beforeScript.includes(`id="${id}"`)
+);
+check(
+  "all script-referenced ids exist before <script>",
+  scriptStart !== -1 && missingIds.length === 0,
+  missingIds.length ? `missing before <script>: ${missingIds.join(", ")}` : `${scriptIds.size} ids`
+);
+for (const [name, needle] of [
+  ["sheet overlay", '<div class="sheet-overlay" id="settingsOverlay"'],
+  ["sheet status", '<div id="sheetStatus"'],
+  ["toast", '<div id="toast"'],
+]) {
+  const pos = html.indexOf(needle);
+  check(`${name} is before <script>`, pos !== -1 && pos < scriptStart);
+}
+// 12. 初期化は DOM 準備後に行うこと（inline <script> に defer は使えないため）
+// マークアップの配置が将来変わっても、要素参照が null で落ちないようにする。
+check(
+  "init runs after DOM ready (readyState + DOMContentLoaded guard)",
+  /document\.readyState/.test(scriptBody) && /DOMContentLoaded/.test(scriptBody),
+  "no DOMContentLoaded guard in inline script"
+);
 
 if (failures.length) {
   console.error(`\n${failures.length} a11y check(s) failed`);

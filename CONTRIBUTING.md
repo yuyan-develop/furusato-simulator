@@ -28,3 +28,5 @@ node tests/calc-tests.mjs
 
 - 個人の寄付実績などの個人データはコミットしないでください。
 - バグ報告や改善提案は Issue でも歓迎します。
+- script は body の最後に置き、初期化は DOMContentLoaded 後に行うこと（inline script に defer は使えません。要素を参照する前に DOM ができていないと、設定ボタンが反応しなくなる不具合が起きました）。
+- script が参照する要素の id は、必ず `<script>` より前の HTML に置くこと（`tests/a11y-check.mjs` が検証します）。
