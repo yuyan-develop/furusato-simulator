@@ -191,7 +191,9 @@ details.more{margin-top:14px}
 .steps-card li b{font-weight:800}.steps-card li .sub{display:block;color:var(--ink-2);font-size:12.5px}
 .faq{margin-top:14px}.faq details{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm);padding:4px 16px;margin-bottom:8px}
 .faq summary{cursor:pointer;font-weight:800;font-size:14.5px;padding:10px 0}.faq p{font-size:13.5px;color:var(--ink-2);padding:0 0 14px}
-footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:var(--ink-3);font-size:12px;line-height:1.8}
+footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;padding-bottom:48px;color:var(--ink-3);font-size:12px;line-height:1.8}
+/* Fixed mobile bar (~60px tall + 10px offset) must never cover the footer: clear it on mobile */
+@media(max-width:880px){footer{padding-bottom:calc(96px + env(safe-area-inset-bottom, 0px))}}
 
 /* Storage note + reset */
 .storage-bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px}
@@ -233,7 +235,7 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
 .sheet-foot{margin-top:14px}
 .sheet-foot .add-btn{margin-top:0}
 body.sheet-open{overflow:hidden}
-/* Import/export collapsed into the footer */
+/* Import/export (collapsed details, lives below the donation section) */
 .data-io-details{margin-top:12px}
 .data-io-details summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--ink-2)}
 .data-io-details .data-io-card{margin-top:10px}
@@ -373,6 +375,23 @@ body.sheet-open{overflow:hidden}
         </div>
     </details>
 
+    <details class="data-io-details" id="dataIoBox">
+      <summary>データの書き出し・読み込み</summary>
+    <div class="card data-io-card">
+      <p>入力内容をファイルに書き出して、別のブラウザ（例：iPhoneのブラウザ → Edge）へ移せます。書き出したファイルには年収や寄付の内容が含まれるので、他人と共有せず、大切に保管してください。ファイルや貼り付けた内容がサーバーに送られることはありません。</p>
+      <div class="btn-row">
+        <button type="button" class="add-btn" id="exportBtn">データを書き出す（JSONファイル）</button>
+        <button type="button" class="add-btn" id="exportCopyBtn">データをコピーする</button>
+      </div>
+      <p style="margin-top:14px"><label for="importFile">ファイルから読み込む</label>
+      <input type="file" id="importFile" accept=".json,application/json"></p>
+      <p><label for="importText">貼り付けて読み込む</label>
+      <textarea id="importText" rows="4" placeholder="書き出したJSONをここに貼り付けてください"></textarea></p>
+      <div class="btn-row"><button type="button" class="add-btn" id="importTextBtn">貼り付けた内容を読み込む</button></div>
+      <p class="data-io-msg" id="dataIoMsg" role="status" aria-live="polite"></p>
+    </div>
+    </details>
+
     <div class="storage-bar">
       <p>入力内容（年収・家族構成・控除・寄付リスト・申請チェック）は、このブラウザ内（localStorage）にだけ保存され、サーバーには送信されません。</p>
       <button type="button" class="reset-btn" id="resetBtn">保存した内容をリセット</button>
@@ -423,22 +442,6 @@ body.sheet-open{overflow:hidden}
 
   <footer>
     <p>このページは給与所得者を前提とした簡易シミュレーションです。実際の控除上限額とは差が出る場合があります。ワンストップ特例の申請期限は、寄付した年の翌年1月10日（必着）です。制度の最新情報は総務省「ふるさと納税ポータルサイト」でご確認ください。</p>
-    <details class="data-io-details" id="dataIoBox">
-      <summary>データの書き出し・読み込み</summary>
-    <div class="card data-io-card">
-      <p>入力内容をファイルに書き出して、別のブラウザ（例：iPhoneのブラウザ → Edge）へ移せます。書き出したファイルには年収や寄付の内容が含まれるので、他人と共有せず、大切に保管してください。ファイルや貼り付けた内容がサーバーに送られることはありません。</p>
-      <div class="btn-row">
-        <button type="button" class="add-btn" id="exportBtn">データを書き出す（JSONファイル）</button>
-        <button type="button" class="add-btn" id="exportCopyBtn">データをコピーする</button>
-      </div>
-      <p style="margin-top:14px"><label for="importFile">ファイルから読み込む</label>
-      <input type="file" id="importFile" accept=".json,application/json"></p>
-      <p><label for="importText">貼り付けて読み込む</label>
-      <textarea id="importText" rows="4" placeholder="書き出したJSONをここに貼り付けてください"></textarea></p>
-      <div class="btn-row"><button type="button" class="add-btn" id="importTextBtn">貼り付けた内容を読み込む</button></div>
-      <p class="data-io-msg" id="dataIoMsg" role="status" aria-live="polite"></p>
-    </div>
-    </details>
   </footer>
 
 <div class="mobile-bar">
