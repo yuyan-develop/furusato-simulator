@@ -213,6 +213,30 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);z-index:50;max-width:min(92vw,480px);background:#0f4d2e;color:#fff;font-size:14px;font-weight:800;line-height:1.5;padding:12px 18px;border-radius:12px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .toast.err{background:#b3261e}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* Settings summary chip (shown in place of the settings form) */
+.settings-summary-card{padding:16px 18px}
+.settings-chip{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;background:var(--surface-2);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left}
+.settings-chip-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.settings-chip-label{font-size:12px;font-weight:700;color:var(--ink-2)}
+.settings-chip-text{font-weight:900;font-size:16px}
+.settings-chip-edit{font-size:13px;font-weight:800;color:var(--green);white-space:nowrap}
+/* Settings bottom sheet */
+.sheet-overlay{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,20,12,.55)}
+.sheet-overlay[hidden]{display:none}
+.sheet{width:100%;max-width:640px;max-height:88vh;max-height:88dvh;overflow-y:auto;background:var(--surface);border-radius:18px 18px 0 0;box-shadow:var(--shadow);padding:16px 18px calc(18px + env(safe-area-inset-bottom,0px))}
+@media(min-width:900px){.sheet-overlay{align-items:center}.sheet{border-radius:18px;margin:24px}}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.sheet-head h2{font-size:18px;font-weight:900}
+.sheet-close{flex:none;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);font-size:22px;line-height:1;cursor:pointer;color:var(--ink)}
+.sheet .form-card{border:0;box-shadow:none;background:transparent;padding:0}
+.sheet-foot{margin-top:14px}
+.sheet-foot .add-btn{margin-top:0}
+body.sheet-open{overflow:hidden}
+/* Import/export collapsed into the footer */
+.data-io-details{margin-top:12px}
+.data-io-details summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--ink-2)}
+.data-io-details .data-io-card{margin-top:10px}
 
 /* Mobile sticky summary */
 .mobile-bar{position:fixed;left:10px;right:10px;bottom:calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));z-index:20;background:var(--bar-bg);color:var(--bar-ink);border:1px solid var(--bar-border);border-radius:14px;padding:10px 14px;display:none;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.22)}
@@ -256,71 +280,14 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
   <!-- STEP 1 -->
   <section id="sim" aria-labelledby="sim-title">
     <div class="sec-head"><span class="step-no">1</span><h2 id="sim-title">限度額を計算する</h2></div>
-    <p class="sec-sub">まずは年収だけでも計算できます。家族構成まで入れると精度が上がります。細かい控除は「詳細設定」にまとめました。</p>
+    <p class="sec-sub">年収・家族構成・控除は設定から変更できます。</p>
     <div class="sim-grid">
-      <div class="card form-card">
-        <div class="field">
-          <div class="field-head">
-            <label class="title" for="incomeNum">給与収入（年収）</label>
-            <div class="yen-input"><input type="number" id="incomeNum" class="num" min="100" max="2000" step="10" value="500" inputmode="numeric"><span class="unit">万円</span></div>
-          </div>
-          <input type="range" id="incomeRange" min="200" max="1200" step="10" value="500" aria-label="年収スライダー">
-          <div class="range-marks"><span>200万</span><span>500万</span><span>800万</span><span>1,200万</span></div>
-          <div class="presets" role="group" aria-label="年収の目安">
-            <button type="button" data-income="400">400万円</button>
-            <button type="button" data-income="500">500万円</button>
-            <button type="button" data-income="600">600万円</button>
-            <button type="button" data-income="800">800万円</button>
-            <button type="button" data-income="1000">1,000万円</button>
-          </div>
-        </div>
-
-        <div class="field">
-          <div class="title" id="familyLabel" style="margin-bottom:8px">家族構成</div>
-          <div class="segmented" role="radiogroup" aria-labelledby="familyLabel">
-            <label><input type="radio" name="family" value="single" checked>独身・共働き<br>（配偶者控除なし）</label>
-            <label><input type="radio" name="family" value="spouse">配偶者あり<br>（扶養内）</label>
-            <label><input type="radio" name="family" value="spouse-work">配偶者あり<br>（扶養外）</label>
-          </div>
-          <p class="hint">「扶養内」は配偶者の年収123万円以下で配偶者控除が受けられる前提です。</p>
-        </div>
-
-        <div class="field">
-          <div class="title" id="depLabel" style="margin-bottom:8px">扶養親族</div>
-          <div class="dep-grid" role="group" aria-labelledby="depLabel">
-            <div class="dep"><label for="depSpecific">特定扶養（19〜22歳）</label><select id="depSpecific"><option value="0" selected>0人</option><option value="1">1人</option><option value="2">2人</option><option value="3">3人</option></select></div>
-            <div class="dep"><label for="depGeneral">一般扶養（16〜18歳・23〜69歳）</label><select id="depGeneral"><option value="0" selected>0人</option><option value="1">1人</option><option value="2">2人</option><option value="3">3人</option></select></div>
-            <div class="dep"><label for="depElderly">老人扶養（70歳以上）</label><select id="depElderly"><option value="0" selected>0人</option><option value="1">1人</option><option value="2">2人</option></select></div>
-          </div>
-          <p class="hint">16歳未満は現在の制度では控除対象外のため、含みません。</p>
-        </div>
-
-        <details class="advanced" id="advancedBox">
-          <summary>詳細設定（社会保険料・住宅ローンなど）<span aria-hidden="true">＋</span></summary>
-          <div class="adv-grid">
-            <div class="mini-field">
-              <label for="socialNum">社会保険料控除</label>
-              <div class="row"><input type="number" id="socialNum" class="mini-input num" min="0" max="400" step="1" value="73" inputmode="numeric"><span class="unit">万円</span></div>
-              <div class="auto-row"><label><input type="checkbox" id="socialAuto" checked>年収から自動推計する</label></div>
-              <p class="hint">源泉徴収票の金額が分かれば、自動推計を外して入力すると精度が上がります。</p>
-            </div>
-            <div class="mini-field">
-              <label for="otherNum">その他の所得控除</label>
-              <div class="row"><input type="number" id="otherNum" class="mini-input num" min="0" max="500" step="1" value="0" inputmode="numeric"><span class="unit">万円</span></div>
-              <p class="hint">iDeCo・医療費・生命保険料控除などの合計</p>
-            </div>
-            <div class="mini-field">
-              <label for="housingNum">住宅ローン控除（住民税分）</label>
-              <div class="row"><input type="number" id="housingNum" class="mini-input num" min="0" max="50" step="1" value="0" inputmode="numeric"><span class="unit">万円</span></div>
-              <p class="hint">所得税で引ききれず住民税から控除される分。寄付の上限額そのものは変わりませんが、住民税から実際に差し引ける額が減るため、住宅ローン控除を引いた後の所得割で計算した「実効上限額」もあわせて表示します。</p>
-            </div>
-            <div class="mini-field">
-              <label for="donatedNum">すでに寄付した金額</label>
-              <div class="row"><input type="number" id="donatedNum" class="mini-input num" min="0" max="2000000" step="1000" value="0" inputmode="numeric"><span class="unit">円</span></div>
-              <p class="hint">下のチェックリストに追加すると、合計がここに自動で反映されます。</p>
-            </div>
-          </div>
-        </details>
+      <div class="card settings-summary-card">
+        <button type="button" class="settings-chip" id="settingsChip" aria-haspopup="dialog" aria-controls="settingsSheet">
+          <span class="settings-chip-main"><span class="settings-chip-label">年収・家族構成</span><span class="settings-chip-text num" id="settingsChipText">年収500万円・独身</span></span>
+          <span class="settings-chip-edit">設定を変更</span>
+        </button>
+        <p class="hint">年収・家族構成・控除は設定から変更できます。はじめての方は、開いている設定で入力してください。</p>
       </div>
 
       <div class="card result-card">
@@ -411,21 +378,6 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
       <button type="button" class="reset-btn" id="resetBtn">保存した内容をリセット</button>
     </div>
 
-    <div class="card data-io-card">
-      <h3>データの書き出し・読み込み</h3>
-      <p>入力内容をファイルに書き出して、別のブラウザ（例：iPhoneのブラウザ → Edge）へ移せます。書き出したファイルには年収や寄付の内容が含まれるので、他人と共有せず、大切に保管してください。ファイルや貼り付けた内容がサーバーに送られることはありません。</p>
-      <div class="btn-row">
-        <button type="button" class="add-btn" id="exportBtn">データを書き出す（JSONファイル）</button>
-        <button type="button" class="add-btn" id="exportCopyBtn">データをコピーする</button>
-      </div>
-      <p style="margin-top:14px"><label for="importFile">ファイルから読み込む</label>
-      <input type="file" id="importFile" accept=".json,application/json"></p>
-      <p><label for="importText">貼り付けて読み込む</label>
-      <textarea id="importText" rows="4" placeholder="書き出したJSONをここに貼り付けてください"></textarea></p>
-      <div class="btn-row"><button type="button" class="add-btn" id="importTextBtn">貼り付けた内容を読み込む</button></div>
-      <p class="data-io-msg" id="dataIoMsg" role="status" aria-live="polite"></p>
-    </div>
-
     <div class="cond-note" style="margin-top:14px">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 8v5M12 16.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
       <p><b>ワンストップが使えるのは2つの条件を満たす人だけです。</b> ①確定申告が不要な給与所得者であること ②1年間の寄付先が5自治体以内であること。確定申告をする場合は、ワンストップ申請は無効になるので、申告書に寄付金控除を記載してください。</p>
@@ -469,7 +421,25 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
 
 </main>
 
-  <footer>このページは給与所得者を前提とした簡易シミュレーションです。実際の控除上限額とは差が出る場合があります。ワンストップ特例の申請期限は、寄付した年の翌年1月10日（必着）です。制度の最新情報は総務省「ふるさと納税ポータルサイト」でご確認ください。</footer>
+  <footer>
+    <p>このページは給与所得者を前提とした簡易シミュレーションです。実際の控除上限額とは差が出る場合があります。ワンストップ特例の申請期限は、寄付した年の翌年1月10日（必着）です。制度の最新情報は総務省「ふるさと納税ポータルサイト」でご確認ください。</p>
+    <details class="data-io-details" id="dataIoBox">
+      <summary>データの書き出し・読み込み</summary>
+    <div class="card data-io-card">
+      <p>入力内容をファイルに書き出して、別のブラウザ（例：iPhoneのブラウザ → Edge）へ移せます。書き出したファイルには年収や寄付の内容が含まれるので、他人と共有せず、大切に保管してください。ファイルや貼り付けた内容がサーバーに送られることはありません。</p>
+      <div class="btn-row">
+        <button type="button" class="add-btn" id="exportBtn">データを書き出す（JSONファイル）</button>
+        <button type="button" class="add-btn" id="exportCopyBtn">データをコピーする</button>
+      </div>
+      <p style="margin-top:14px"><label for="importFile">ファイルから読み込む</label>
+      <input type="file" id="importFile" accept=".json,application/json"></p>
+      <p><label for="importText">貼り付けて読み込む</label>
+      <textarea id="importText" rows="4" placeholder="書き出したJSONをここに貼り付けてください"></textarea></p>
+      <div class="btn-row"><button type="button" class="add-btn" id="importTextBtn">貼り付けた内容を読み込む</button></div>
+      <p class="data-io-msg" id="dataIoMsg" role="status" aria-live="polite"></p>
+    </div>
+    </details>
+  </footer>
 
 <div class="mobile-bar">
   <div><div class="mb-label">寄付上限額（目安）</div><div class="mb-value num"><span id="mobileLimit">—</span>円</div></div>
@@ -577,6 +547,7 @@ function calc(){
   var effRow=$("rowEffLimit");if(effRow){effRow.hidden=housingRes<=0;if(housingRes>0)$("dEffLimit").textContent=yen(effLimit)}
   var presets=document.querySelectorAll(".presets button");
   for(var i=0;i<presets.length;i++){presets[i].classList.toggle("active",parseInt(presets[i].getAttribute("data-income"),10)===numVal(incomeNum,500))}
+  updateSettingsChip();
   saveState();
 }
 incomeRange.addEventListener("input",function(){incomeNum.value=incomeRange.value;calc()});
@@ -855,6 +826,8 @@ resetBtn.addEventListener("click",function(){
   renderDonations();
   suppressSave=false;
   try{localStorage.removeItem(STORAGE_KEY)}catch(e){}
+  updateSettingsChip();
+  openSettingsSheet(false);
 });
 
 /* Export / import saved data: move the same localStorage data to another browser.
@@ -972,9 +945,70 @@ $("importTextBtn").addEventListener("click",function(){
   applyImport(t);
 });
 
+/* Settings bottom sheet: income/family/dependents/advanced live here now.
+   First visit (no saved data) opens it automatically; afterwards a summary
+   chip shows the saved values and reopens it. */
+var settingsOverlay=$("settingsOverlay"),settingsSheet=$("settingsSheet"),
+    settingsChip=$("settingsChip"),settingsChipText=$("settingsChipText"),
+    settingsCloseBtn=$("settingsCloseBtn"),settingsDoneBtn=$("settingsDoneBtn"),
+    sheetStatus=$("sheetStatus"),lastFocusBeforeSheet=null,sheetOpen=false;
+function familyLabelShort(){
+  var fam=document.querySelector('input[name="family"]:checked');
+  var v=fam?fam.value:"single";
+  if(v==="spouse")return "配偶者あり（扶養内）";
+  if(v==="spouse-work")return "配偶者あり（扶養外）";
+  return "独身";
+}
+function updateSettingsChip(){
+  var income=numVal(incomeNum,500);
+  var nDep=(parseInt($("depSpecific").value,10)||0)+(parseInt($("depGeneral").value,10)||0)+(parseInt($("depElderly").value,10)||0);
+  var text="年収"+income+"万円・"+familyLabelShort();
+  if(nDep>0)text+="・扶養"+nDep+"人";
+  settingsChipText.textContent=text;
+}
+function openSettingsSheet(){
+  if(sheetOpen)return;
+  sheetOpen=true;
+  lastFocusBeforeSheet=document.activeElement;
+  settingsOverlay.hidden=false;
+  document.body.classList.add("sheet-open");
+  sheetStatus.textContent="設定を開きました";
+  var title=$("settingsSheetTitle");
+  if(title)title.focus();
+}
+function closeSettingsSheet(){
+  if(!sheetOpen)return;
+  sheetOpen=false;
+  settingsOverlay.hidden=true;
+  document.body.classList.remove("sheet-open");
+  sheetStatus.textContent="設定を閉じました";
+  updateSettingsChip();
+  if(lastFocusBeforeSheet&&lastFocusBeforeSheet.focus)lastFocusBeforeSheet.focus();
+}
+settingsChip.addEventListener("click",function(){openSettingsSheet()});
+settingsCloseBtn.addEventListener("click",closeSettingsSheet);
+settingsDoneBtn.addEventListener("click",closeSettingsSheet);
+settingsOverlay.addEventListener("click",function(e){if(e.target===settingsOverlay)closeSettingsSheet()});
+document.addEventListener("keydown",function(e){
+  if(!sheetOpen)return;
+  if(e.key==="Escape"){e.preventDefault();closeSettingsSheet();return;}
+  if(e.key==="Tab"){
+    var els=settingsSheet.querySelectorAll("button,input,select,summary,[tabindex]");
+    var list=[];
+    for(var i=0;i<els.length;i++){var el=els[i];if(!el.disabled&&el.getClientRects().length>0)list.push(el)}
+    if(!list.length)return;
+    var first=list[0],last=list[list.length-1];
+    if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
+  }
+});
+
+var hasSavedSettings=false;
+try{hasSavedSettings=!!localStorage.getItem(STORAGE_KEY)}catch(e){}
 loadState();
 updateYearUI();
 calc();renderDonations();
+if(!hasSavedSettings)openSettingsSheet();
 /* If the page stays open across the Jan 10 -> Jan 11 boundary, roll over automatically */
 setInterval(function(){
   var next=computeSeason(new Date());
@@ -989,6 +1023,82 @@ setInterval(function(){
 },60000);
 })();
 </script>
+<div class="sheet-overlay" id="settingsOverlay" hidden>
+  <div class="sheet" id="settingsSheet" role="dialog" aria-modal="true" aria-labelledby="settingsSheetTitle">
+    <div class="sheet-head">
+      <h2 id="settingsSheetTitle" tabindex="-1">年収と家族構成の設定</h2>
+      <button type="button" class="sheet-close" id="settingsCloseBtn" aria-label="設定を閉じる">×</button>
+    </div>
+      <div class="card form-card">
+        <div class="field">
+          <div class="field-head">
+            <label class="title" for="incomeNum">給与収入（年収）</label>
+            <div class="yen-input"><input type="number" id="incomeNum" class="num" min="100" max="2000" step="10" value="500" inputmode="numeric"><span class="unit">万円</span></div>
+          </div>
+          <input type="range" id="incomeRange" min="200" max="1200" step="10" value="500" aria-label="年収スライダー">
+          <div class="range-marks"><span>200万</span><span>500万</span><span>800万</span><span>1,200万</span></div>
+          <div class="presets" role="group" aria-label="年収の目安">
+            <button type="button" data-income="400">400万円</button>
+            <button type="button" data-income="500">500万円</button>
+            <button type="button" data-income="600">600万円</button>
+            <button type="button" data-income="800">800万円</button>
+            <button type="button" data-income="1000">1,000万円</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="title" id="familyLabel" style="margin-bottom:8px">家族構成</div>
+          <div class="segmented" role="radiogroup" aria-labelledby="familyLabel">
+            <label><input type="radio" name="family" value="single" checked>独身・共働き<br>（配偶者控除なし）</label>
+            <label><input type="radio" name="family" value="spouse">配偶者あり<br>（扶養内）</label>
+            <label><input type="radio" name="family" value="spouse-work">配偶者あり<br>（扶養外）</label>
+          </div>
+          <p class="hint">「扶養内」は配偶者の年収123万円以下で配偶者控除が受けられる前提です。</p>
+        </div>
+
+        <div class="field">
+          <div class="title" id="depLabel" style="margin-bottom:8px">扶養親族</div>
+          <div class="dep-grid" role="group" aria-labelledby="depLabel">
+            <div class="dep"><label for="depSpecific">特定扶養（19〜22歳）</label><select id="depSpecific"><option value="0" selected>0人</option><option value="1">1人</option><option value="2">2人</option><option value="3">3人</option></select></div>
+            <div class="dep"><label for="depGeneral">一般扶養（16〜18歳・23〜69歳）</label><select id="depGeneral"><option value="0" selected>0人</option><option value="1">1人</option><option value="2">2人</option><option value="3">3人</option></select></div>
+            <div class="dep"><label for="depElderly">老人扶養（70歳以上）</label><select id="depElderly"><option value="0" selected>0人</option><option value="1">1人</option><option value="2">2人</option></select></div>
+          </div>
+          <p class="hint">16歳未満は現在の制度では控除対象外のため、含みません。</p>
+        </div>
+
+        <details class="advanced" id="advancedBox">
+          <summary>詳細設定（社会保険料・住宅ローンなど）<span aria-hidden="true">＋</span></summary>
+          <div class="adv-grid">
+            <div class="mini-field">
+              <label for="socialNum">社会保険料控除</label>
+              <div class="row"><input type="number" id="socialNum" class="mini-input num" min="0" max="400" step="1" value="73" inputmode="numeric"><span class="unit">万円</span></div>
+              <div class="auto-row"><label><input type="checkbox" id="socialAuto" checked>年収から自動推計する</label></div>
+              <p class="hint">源泉徴収票の金額が分かれば、自動推計を外して入力すると精度が上がります。</p>
+            </div>
+            <div class="mini-field">
+              <label for="otherNum">その他の所得控除</label>
+              <div class="row"><input type="number" id="otherNum" class="mini-input num" min="0" max="500" step="1" value="0" inputmode="numeric"><span class="unit">万円</span></div>
+              <p class="hint">iDeCo・医療費・生命保険料控除などの合計</p>
+            </div>
+            <div class="mini-field">
+              <label for="housingNum">住宅ローン控除（住民税分）</label>
+              <div class="row"><input type="number" id="housingNum" class="mini-input num" min="0" max="50" step="1" value="0" inputmode="numeric"><span class="unit">万円</span></div>
+              <p class="hint">所得税で引ききれず住民税から控除される分。寄付の上限額そのものは変わりませんが、住民税から実際に差し引ける額が減るため、住宅ローン控除を引いた後の所得割で計算した「実効上限額」もあわせて表示します。</p>
+            </div>
+            <div class="mini-field">
+              <label for="donatedNum">すでに寄付した金額</label>
+              <div class="row"><input type="number" id="donatedNum" class="mini-input num" min="0" max="2000000" step="1000" value="0" inputmode="numeric"><span class="unit">円</span></div>
+              <p class="hint">下のチェックリストに追加すると、合計がここに自動で反映されます。</p>
+            </div>
+          </div>
+        </details>
+      </div>
+    <div class="sheet-foot">
+      <button type="button" class="add-btn" id="settingsDoneBtn">設定を閉じる</button>
+    </div>
+  </div>
+</div>
+<div id="sheetStatus" class="sr-only" aria-live="polite"></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
