@@ -371,17 +371,6 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
     </div>
 
 
-    <div class="card mail-import-card">
-      <h3>メール転送で取り込む（試作）</h3>
-      <p>楽天の寄付完了メールを、あなた専用の転送先アドレスに転送すると、ここで内容を確認してチェックリストに追加できます。転送するだけなので、コピペは不要です。</p>
-      <p class="data-note"><strong>試作中の機能です。</strong>下のアドレスはまだ使えません。ドメイン取得と Cloudflare の設定が終わるまで、転送しても届きません。</p>
-      <p>転送先アドレス：<strong id="mailImportAddr">—</strong></p>
-      <p><button class="add-btn" type="button" id="mailImportCopy">転送先アドレスをコピー</button>
-      <button class="add-btn" type="button" id="mailImportCheck">取り込みを確認</button></p>
-      <p class="form-msg" id="mailImportMsg" role="status"></p>
-      <div id="mailImportList"></div>
-    </div>
-
     <div class="card progress-card">
       <div class="progress-top"><span class="p-title">ワンストップ申請の進み具合（<span id="progressYearLabel">2026</span>年分）</span><span class="p-count num" aria-live="polite" aria-atomic="true"><span id="doneCount">0</span> / <span id="totalCount">0</span> <small>件 完了</small></span></div>
       <p class="p-other-years" id="otherYearsNote" hidden></p>
@@ -736,62 +725,6 @@ $("addForm").addEventListener("submit",function(e){
   // keep focus usable on mobile: scroll checklist into view slightly
   document.querySelector(".progress-card").scrollIntoView({behavior:"smooth",block:"nearest"});
 });
-
-/* メール転送取り込み（試作）: トークンはこのブラウザ内で作り localStorage にだけ保存する。 */
-function getMailImportToken(){
-  var t=null;
-  try{ t=localStorage.getItem("furusato-mail-import-token"); }catch(e){ t=null; }
-  if(!t){
-    var a=new Uint8Array(16);
-    if(window.crypto&&crypto.getRandomValues){ crypto.getRandomValues(a); }
-    else { for(var i=0;i<16;i++)a[i]=Math.floor(Math.random()*256); }
-    t=Array.from(a).map(function(b){return b.toString(16).padStart(2,"0");}).join("");
-    try{ localStorage.setItem("furusato-mail-import-token",t); }catch(e){}
-  }
-  return t;
-}
-(function initMailImport(){
-  var addrEl=document.getElementById("mailImportAddr");
-  if(!addrEl)return;
-  var token=getMailImportToken();
-  // ドメインは未取得のため example のプレースホルダ。試作では送信できない。
-  addrEl.textContent="import+"+token+"@furusato-import.example";
-  document.getElementById("mailImportCopy").addEventListener("click",function(){
-    var addr=addrEl.textContent;
-    var msg=document.getElementById("mailImportMsg");
-    function done(){ msg.textContent="転送先アドレスをコピーしました。"; }
-    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(addr).then(done,function(){msg.textContent="コピーできませんでした。アドレスを長押しでコピーしてください。";}); }
-    else { msg.textContent="コピーできませんでした。アドレスを長押しでコピーしてください。"; }
-  });
-  document.getElementById("mailImportCheck").addEventListener("click",function(){
-    var msg=document.getElementById("mailImportMsg");
-    var list=document.getElementById("mailImportList");
-    msg.textContent="確認中…";
-    // 試作スタブ: 本番では GET /mail-import/pending?token=<token> を呼ぶ。
-    // ここでは同階層の mail-import-pending.json（ローカルの見本）を読み、無ければ「なし」と表示する。
-    fetch("mail-import-pending.json").then(function(r){ if(!r.ok)throw new Error("not found"); return r.json(); }).then(function(data){
-      var items=(data&&data.items)||[];
-      list.innerHTML="";
-      if(!items.length){ msg.textContent="取り込み待ちの寄付はありません。"; return; }
-      msg.textContent=items.length+"件の取り込み待ちがあります。内容を確認して追加してください。";
-      items.forEach(function(it){
-        var row=document.createElement("div");
-        row.className="donation";
-        row.innerHTML='<span class="d-main"><span class="d-name">'+escapeHtml(it.municipality)+'</span><span class="d-meta">寄付日：'+escapeHtml(it.date||"不明")+'</span></span><span class="d-right"><span class="d-amt num">'+yen(it.amount)+'</span></span>';
-        var btn=document.createElement("button");
-        btn.type="button"; btn.className="add-btn"; btn.textContent="追加する";
-        btn.addEventListener("click",function(){
-          var y=it.date?parseInt(it.date.slice(0,4),10):selectedYear;
-          donations.push({id:nextId++,name:it.municipality,amount:it.amount,date:it.date||"",portal:"",done:false,year:y});
-          renderDonations();
-          btn.disabled=true; btn.textContent="追加済み";
-        });
-        row.appendChild(btn);
-        list.appendChild(row);
-      });
-    }).catch(function(){ msg.textContent="プロトタイプ：取り込み待ちの寄付はありません（スタブ応答）。"; });
-  });
-})();
 
 /* Persistence: inputs + donations saved to this browser's localStorage only. Nothing is sent to a server. */
 var STORAGE_KEY="furusato-simulator-v1";
