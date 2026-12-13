@@ -12,16 +12,19 @@
 </style>
 <style>
 :root{
-  --bg:#f2f5f1; --surface:#ffffff; --surface-2:#eef2ec; --ink:#18211b; --ink-2:#5b675e; --ink-3:#879188;
+  --bg:#f2f5f1; --surface:#ffffff; --surface-2:#eef2ec; --ink:#18211b; --ink-2:#5b675e; --ink-3:#67716a;
   --line:#dce3db; --green:#177245; --green-deep:#0f4d2e; --green-soft:#e2f1e6; --amber:#9a5a08; --amber-soft:#fdf0d7;
   --red:#b3261e; --red-soft:#fbe9e7; --gold:#b78a1f; --radius:18px; --radius-sm:12px;
   --bar-bg:#18211b; --bar-ink:#ffffff; --bar-label:#c9d4ca; --bar-btn-bg:#ffffff; --bar-btn-ink:#18211b; --bar-border:#18211b;
   --shadow:0 1px 2px rgba(18,38,22,.05),0 10px 28px rgba(18,38,22,.06);
 }
 @media (prefers-color-scheme: dark){
-  :root{ --bg:#0f1410; --surface:#1a211c; --surface-2:#232c25; --ink:#e9ede9; --ink-2:#aab6ac; --ink-3:#7f8c81; --line:#2e3a30; --green:#4cc07a; --green-deep:#9adbb0; --green-soft:#1e3023; --amber:#e8a34c; --amber-soft:#33270f; --red:#f08a84; --red-soft:#3a1d1b; --gold:#d9b45c; --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.25); --bar-bg:#eef4ee; --bar-ink:#131c15; --bar-label:#46564a; --bar-btn-bg:#0f4d2e; --bar-btn-ink:#ffffff; --bar-border:#eef4ee; }
+  :root{ --bg:#0f1410; --surface:#1a211c; --surface-2:#232c25; --ink:#e9ede9; --ink-2:#aab6ac; --ink-3:#9aa79c; --line:#2e3a30; --green:#4cc07a; --green-deep:#9adbb0; --green-soft:#1e3023; --amber:#e8a34c; --amber-soft:#33270f; --red:#f08a84; --red-soft:#3a1d1b; --gold:#d9b45c; --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.25); --bar-bg:#eef4ee; --bar-ink:#131c15; --bar-label:#46564a; --bar-btn-bg:#0f4d2e; --bar-btn-ink:#ffffff; --bar-border:#eef4ee; }
 }
 *{box-sizing:border-box}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.skip-link{position:absolute;left:12px;top:-64px;z-index:30;background:var(--surface);color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:10px 16px;font-weight:800;text-decoration:none;box-shadow:var(--shadow)}
+.skip-link:focus{top:12px}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased}
 .num{font-variant-numeric:tabular-nums}
@@ -196,7 +199,8 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
 </style>
 </head>
 <body>
-<main>
+<a class="skip-link" href="#main">本文へスキップ</a>
+<main id="main">
   <div class="hero">
     <span class="hero-badge"><span id="targetYearBadge">2026年分対応</span> ・ 無料 ・ 登録不要</span>
     <h1>ふるさと納税は、<br><span>限度額</span>と<span>申請漏れ</span>だけ<br>押さえれば大丈夫。</h1>
@@ -235,7 +239,7 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
         <div class="field">
           <div class="field-head">
             <label class="title" for="incomeNum">給与収入（年収）</label>
-            <div class="yen-input"><input type="number" id="incomeNum" class="num" min="100" max="2000" step="10" value="500" inputmode="numeric" aria-label="年収（万円）"><span class="unit">万円</span></div>
+            <div class="yen-input"><input type="number" id="incomeNum" class="num" min="100" max="2000" step="10" value="500" inputmode="numeric"><span class="unit">万円</span></div>
           </div>
           <input type="range" id="incomeRange" min="200" max="1200" step="10" value="500" aria-label="年収スライダー">
           <div class="range-marks"><span>200万</span><span>500万</span><span>800万</span><span>1,200万</span></div>
@@ -249,8 +253,8 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
         </div>
 
         <div class="field">
-          <div class="title" style="margin-bottom:8px">家族構成</div>
-          <div class="segmented" role="radiogroup" aria-label="家族構成">
+          <div class="title" id="familyLabel" style="margin-bottom:8px">家族構成</div>
+          <div class="segmented" role="radiogroup" aria-labelledby="familyLabel">
             <label><input type="radio" name="family" value="single" checked>独身・共働き<br>（配偶者控除なし）</label>
             <label><input type="radio" name="family" value="spouse">配偶者あり<br>（扶養内）</label>
             <label><input type="radio" name="family" value="spouse-work">配偶者あり<br>（扶養外）</label>
@@ -259,8 +263,8 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
         </div>
 
         <div class="field">
-          <div class="title" style="margin-bottom:8px">扶養親族</div>
-          <div class="dep-grid">
+          <div class="title" id="depLabel" style="margin-bottom:8px">扶養親族</div>
+          <div class="dep-grid" role="group" aria-labelledby="depLabel">
             <div class="dep"><label for="depSpecific">特定扶養（19〜22歳）</label><select id="depSpecific"><option value="0" selected>0人</option><option value="1">1人</option><option value="2">2人</option><option value="3">3人</option></select></div>
             <div class="dep"><label for="depGeneral">一般扶養（16〜18歳・23〜69歳）</label><select id="depGeneral"><option value="0" selected>0人</option><option value="1">1人</option><option value="2">2人</option><option value="3">3人</option></select></div>
             <div class="dep"><label for="depElderly">老人扶養（70歳以上）</label><select id="depElderly"><option value="0" selected>0人</option><option value="1">1人</option><option value="2">2人</option></select></div>
@@ -296,13 +300,13 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
         </details>
       </div>
 
-      <div class="card result-card" aria-live="polite">
+      <div class="card result-card">
         <div class="r-label">自己負担2,000円で済む寄付上限額（目安）・<span id="limitYearLabel">2026</span>年分</div>
-        <div class="r-value num"><span id="limitValue">—</span><small> 円</small></div>
+        <div class="r-value num" aria-live="polite" aria-atomic="true"><span id="limitValue">—</span><small> 円</small></div>
         <p class="r-note">この金額までなら、2,000円を超える分が所得税と住民税から控除されます。</p>
         <div class="compare">
           <div class="c-head"><span><span id="compareYearLabel">2026</span>年分の寄付 <span class="num" id="donatedLabel">0円</span></span><span class="num" id="gaugePct">—</span></div>
-          <div class="gauge" id="gauge"><div class="fill" id="gaugeFill" style="width:0%"></div></div>
+          <div class="gauge" id="gauge" role="progressbar" aria-label="上限に対する寄付の割合" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fill" id="gaugeFill" style="width:0%"></div></div>
           <p class="verdict" id="verdict">—</p>
           <p class="verdict-sub" id="verdictSub">—</p>
         </div>
@@ -354,10 +358,10 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
       </form>
     </div>
 
-    <div class="card progress-card" aria-live="polite">
-      <div class="progress-top"><span class="p-title">ワンストップ申請の進み具合（<span id="progressYearLabel">2026</span>年分）</span><span class="p-count num"><span id="doneCount">0</span> / <span id="totalCount">0</span> <small>件 完了</small></span></div>
+    <div class="card progress-card">
+      <div class="progress-top"><span class="p-title">ワンストップ申請の進み具合（<span id="progressYearLabel">2026</span>年分）</span><span class="p-count num" aria-live="polite" aria-atomic="true"><span id="doneCount">0</span> / <span id="totalCount">0</span> <small>件 完了</small></span></div>
       <p class="p-other-years" id="otherYearsNote" hidden></p>
-      <div class="p-bar"><i id="progressFill"></i></div>
+      <div class="p-bar" id="progressBar" role="progressbar" aria-label="ワンストップ申請の進み具合" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="progressFill"></i></div>
       <div class="p-meta">
         <span>寄付合計 <b class="num" id="totalAmount">0円</b></span>
         <span>寄付先 <b class="num" id="municipalityCount">0自治体</b></span>
@@ -417,10 +421,11 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
     </div>
   </section>
 
-  <footer>このページは給与所得者を前提とした簡易シミュレーションです。実際の控除上限額とは差が出る場合があります。ワンストップ特例の申請期限は、寄付した年の翌年1月10日（必着）です。制度の最新情報は総務省「ふるさと納税ポータルサイト」でご確認ください。</footer>
 </main>
 
-<div class="mobile-bar" aria-hidden="false">
+  <footer>このページは給与所得者を前提とした簡易シミュレーションです。実際の控除上限額とは差が出る場合があります。ワンストップ特例の申請期限は、寄付した年の翌年1月10日（必着）です。制度の最新情報は総務省「ふるさと納税ポータルサイト」でご確認ください。</footer>
+
+<div class="mobile-bar">
   <div><div class="mb-label">寄付上限額（目安）</div><div class="mb-value num"><span id="mobileLimit">—</span>円</div></div>
   <div style="text-align:right"><div class="mb-label" id="mobileRemainLabel">あと寄付できる額</div><div class="mb-value num" id="mobileRemain">—</div></div>
   <a href="#my-list">寄付を追加</a>
@@ -498,6 +503,7 @@ function calc(){
   $("donatedLabel").textContent=yen(donated);
   var pct=limit>2000?Math.min(100,donated/limit*100):(donated>0?100:0);
   $("gaugeFill").style.width=pct.toFixed(1)+"%";
+  $("gauge").setAttribute("aria-valuenow",String(Math.round(pct)));
   $("gaugePct").textContent=donated===0?"まだ寄付なし":"上限の "+(limit>0?Math.round(donated/limit*100):0)+"％";
   var gauge=$("gauge"),verdict=$("verdict"),sub=$("verdictSub");
   if(donated===0){
@@ -654,12 +660,13 @@ function renderDonations(){
   visible.forEach(function(d){
     total+=d.amount;if(d.done)done++;muni[d.name]=true;
     var div=document.createElement("div");div.className="donation"+(d.done?" done":"");
-    div.innerHTML='<label><input type="checkbox" '+(d.done?"checked":"")+' data-act="toggle" data-id="'+d.id+'" aria-label="'+escapeHtml(d.name)+'の申請完了"><span class="d-main"><span class="d-name">'+escapeHtml(d.name)+'<span class="badge">'+escapeHtml(d.portal)+'</span></span><span class="d-meta">寄付日：'+escapeHtml(fmtDate(d.date))+'</span></span></label><span class="d-right"><span class="d-amt num">'+yen(d.amount)+'</span><button type="button" class="del-btn" data-act="del" data-id="'+d.id+'">削除</button></span>';
+    div.innerHTML='<label><input type="checkbox" '+(d.done?"checked":"")+' data-act="toggle" data-id="'+d.id+'" aria-label="'+escapeHtml(d.name)+'の申請完了"><span class="d-main"><span class="d-name">'+escapeHtml(d.name)+'<span class="badge">'+escapeHtml(d.portal)+'</span></span><span class="d-meta">寄付日：'+escapeHtml(fmtDate(d.date))+'</span></span></label><span class="d-right"><span class="d-amt num">'+yen(d.amount)+'</span><button type="button" class="del-btn" data-act="del" data-id="'+d.id+'" aria-label="'+escapeHtml(d.name)+'の寄付を削除">削除</button></span>';
     rows.appendChild(div);
   });
   var muniCount=Object.keys(muni).length;
   $("doneCount").textContent=done;$("totalCount").textContent=visible.length;
   $("progressFill").style.width=(visible.length?(done/visible.length*100):0)+"%";
+  $("progressBar").setAttribute("aria-valuenow",String(visible.length?Math.round(done/visible.length*100):0));
   $("allDoneMsg").style.display=(visible.length&&done===visible.length)?"block":"none";
   $("totalAmount").textContent=yen(total);$("municipalityCount").textContent=muniCount+"自治体";
   $("municipalityWarn").innerHTML=muniCount>5?'<span class="warn">5自治体を超えています — ワンストップは使えません（確定申告が必要です）</span>':(visible.length?'<span>ワンストップの条件内（5自治体以内）です</span>':"");
