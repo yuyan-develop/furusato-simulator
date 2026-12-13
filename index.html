@@ -217,7 +217,7 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
     </div>
     <div class="formula-verified" role="note">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M8.5 12.5l2.5 2.5 5-5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <p><strong>計算式：総務省方式（<span id="formulaYear">2026</span>年分）</strong> ・ 最終確認日：<time datetime="2026-12-13">2026年12月13日</time><span class="fv-sub">最終確認日時点で、総務省の方式に合わせて限度額の計算式を確認済みです。対象年を切り替えると、限度額の表示と申請期限もその年に合わせて切り替わります。</span></p>
+      <p><strong>計算式：2026年分（令和8年分）対応</strong> ・ 2026-12-13確認<span class="fv-sub">2026年分（令和8年分）の税制ルール（給与所得控除の最低保障74万円、所得税の基礎控除の合計所得金額別表、法定の調整控除）に合わせて計算しています。所得税率は課税所得から判定する簡易法のため、税率の境界付近では実際の上限額とずれることがある既知の近似です。対象年を切り替えると、限度額の表示と申請期限もその年に合わせて切り替わります。</span></p>
     </div>
     <dl class="quick-facts">
       <div><dt>自己負担</dt><dd>2,000<small> 円</small></dd><p>上限以内なら、それ以外は控除されます</p></div>
@@ -255,7 +255,7 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
             <label><input type="radio" name="family" value="spouse">配偶者あり<br>（扶養内）</label>
             <label><input type="radio" name="family" value="spouse-work">配偶者あり<br>（扶養外）</label>
           </div>
-          <p class="hint">「扶養内」は配偶者の年収103万円以下で配偶者控除が受けられる前提です。</p>
+          <p class="hint">「扶養内」は配偶者の年収123万円以下で配偶者控除が受けられる前提です。</p>
         </div>
 
         <div class="field">
@@ -285,7 +285,7 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
             <div class="mini-field">
               <label for="housingNum">住宅ローン控除（住民税分）</label>
               <div class="row"><input type="number" id="housingNum" class="mini-input num" min="0" max="50" step="1" value="0" inputmode="numeric"><span class="unit">万円</span></div>
-              <p class="hint">所得税で引ききれず住民税から控除される分。ある場合は上限額が下がります。</p>
+              <p class="hint">所得税で引ききれず住民税から控除される分。寄付の上限額そのものは変わりませんが、住民税から実際に差し引ける額が減るため、住宅ローン控除を引いた後の所得割で計算した「実効上限額」もあわせて表示します。</p>
             </div>
             <div class="mini-field">
               <label for="donatedNum">すでに寄付した金額</label>
@@ -318,9 +318,10 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
           <tr><th>所得税の課税所得</th><td class="num" id="dTaxableIT">—</td></tr>
           <tr><th>適用される所得税率</th><td class="num" id="dRate">—</td></tr>
           <tr><th>住民税の課税所得</th><td class="num" id="dTaxableRes">—</td></tr>
-          <tr><th>住民税所得割額</th><td class="num" id="dLevy">—</td></tr>
+          <tr><th>住民税所得割額（住宅ローン控除前）</th><td class="num" id="dLevy">—</td></tr>
+          <tr id="rowEffLimit" hidden><th>実効上限額（住宅ローン控除後の所得割で計算）</th><td class="num" id="dEffLimit">—</td></tr>
         </table>
-        <details class="more"><summary>計算式を見る</summary><div class="formula">上限額 ＝ <code>住民税所得割額 × 20％ ÷（90％ − 所得税率 × 1.021）＋ 2,000円</code><br>住民税（特例分）の天井「所得割額の20％」から逆算しています。1.021は復興特別所得税分です。</div></details>
+        <details class="more"><summary>計算式を見る</summary><div class="formula">上限額 ＝ <code>住民税所得割額 × 20％ ÷（90％ − 所得税率 × 1.021）＋ 2,000円</code><br>住民税（特例分）の天井「所得割額の20％」から逆算しています。1.021は復興特別所得税分です。所得割額は住宅ローン控除を引く前の金額を使います。所得税率は課税所得から判定する簡易法のため、税率の境界付近では実際の上限額とずれることがある既知の近似です。</div></details>
       </div>
     </div>
   </section>
@@ -454,7 +455,9 @@ function updateCountdown(){
   else el.textContent=selectedYear+"年分の期限は過ぎています";
 }
 
-function salaryDeduction(income){if(income<=1625000)return 550000;if(income<=1800000)return income*0.4-100000;if(income<=3600000)return income*0.3+80000;if(income<=6600000)return income*0.2+440000;if(income<=8500000)return income*0.1+1100000;return 1950000}
+function salaryDeduction(income){var d;if(income<=1625000)d=550000;else if(income<=1800000)d=income*0.4-100000;else if(income<=3600000)d=income*0.3+80000;else if(income<=6600000)d=income*0.2+440000;else if(income<=8500000)d=income*0.1+1100000;else d=1950000;if(income<=2200000&&d<740000)d=740000;return d}
+/* Income-tax basic deduction by total income (2026 rules, NTA No.1199 table above 23,500,000) */
+function basicDeductionIT(totalIncome){if(totalIncome<=4890000)return 1040000;if(totalIncome<=6550000)return 670000;if(totalIncome<=23500000)return 620000;if(totalIncome<=24000000)return 480000;if(totalIncome<=24500000)return 320000;if(totalIncome<=25000000)return 160000;return 0}
 function estimateSocial(income){return Math.min(Math.round(income*0.145),1500000)}
 function marginalRate(t){if(t<=0)return 0;if(t<=1949000)return 0.05;if(t<=3299000)return 0.10;if(t<=6949000)return 0.20;if(t<=8999000)return 0.23;if(t<=17999000)return 0.33;if(t<=39999000)return 0.40;return 0.45}
 function floor1000(n){return Math.floor(Math.max(0,n)/1000)*1000}
@@ -469,12 +472,24 @@ function calc(){
   var nSpec=parseInt($("depSpecific").value,10)||0,nGen=parseInt($("depGeneral").value,10)||0,nEld=parseInt($("depElderly").value,10)||0;
   var depIT=nSpec*630000+nGen*380000+nEld*480000,depRes=nSpec*450000+nGen*330000+nEld*380000;
   var empIncome=income-salaryDeduction(income);
-  var taxableIT=floor1000(empIncome-(480000+social+spouseIT+depIT+other));
+  var taxableIT=floor1000(empIncome-(basicDeductionIT(empIncome)+social+spouseIT+depIT+other));
   var taxableRes=floor1000(empIncome-(430000+social+spouseRes+depRes+other));
   var rate=marginalRate(taxableIT);
-  var levy=Math.max(0,taxableRes*0.10-(taxableRes>0?2500:0)-housingRes);
+  /* Statutory adjustment deduction (調整控除): total of personal-deduction differences x 5% */
+  var diffTotal=50000+(spouseIT>0?50000:0)+nGen*50000+nSpec*180000+nEld*100000;
+  var adjDed=0;
+  if(taxableRes>0){
+    if(taxableRes<=2000000)adjDed=Math.min(diffTotal,taxableRes)*0.05;
+    else adjDed=Math.max(2500,(diffTotal-(taxableRes-2000000))*0.05);
+  }
+  /* Housing-loan deduction is NOT subtracted from the levy used for the limit;
+     the limit uses the levy before the housing-loan deduction. */
+  var levy=Math.max(0,taxableRes*0.10-adjDed);
   var specialCap=levy*0.20,denom=0.90-rate*1.021,limit=2000;
   if(specialCap>0&&denom>0){limit=Math.floor((specialCap/denom+2000)/100)*100}
+  /* Effective limit based on the levy remaining after the housing-loan deduction */
+  var levyAfterHousing=Math.max(0,levy-housingRes),effLimit=2000,effCap=levyAfterHousing*0.20;
+  if(effCap>0&&denom>0){effLimit=Math.floor((effCap/denom+2000)/100)*100}
   var base=Math.max(0,limit-2000),amtIT=base*rate*1.021,amtBasic=base*0.10,amtSpecial=Math.max(0,base-amtIT-amtBasic);
   $("limitValue").textContent=limit.toLocaleString("ja-JP");
   $("mobileLimit").textContent=limit.toLocaleString("ja-JP");
@@ -505,6 +520,7 @@ function calc(){
   var deductibleTotal=Math.max(0,Math.min(donated,limit)-2000);
   if(donated>0){$("verifyNote").textContent="所得税の還付と住民税の「寄附金税額控除」の合計が "+yen(deductibleTotal)+"（控除対象額の目安）になっているか照合。寄付 "+yen(donated)+" − 2,000円が目安です"}else{$("verifyNote").textContent="寄付金税額控除の金額が、寄付額 − 2,000円と合っているか照合してください"}
   $("dEmpIncome").textContent=yen(empIncome);$("dTaxableIT").textContent=yen(taxableIT);$("dRate").textContent=(rate*100).toFixed(0)+"％";$("dTaxableRes").textContent=yen(taxableRes);$("dLevy").textContent=yen(levy);
+  var effRow=$("rowEffLimit");if(effRow){effRow.hidden=housingRes<=0;if(housingRes>0)$("dEffLimit").textContent=yen(effLimit)}
   var presets=document.querySelectorAll(".presets button");
   for(var i=0;i<presets.length;i++){presets[i].classList.toggle("active",parseInt(presets[i].getAttribute("data-income"),10)===numVal(incomeNum,500))}
   saveState();
