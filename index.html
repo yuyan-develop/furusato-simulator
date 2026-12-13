@@ -202,6 +202,9 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
 .data-io-card .btn-row .add-btn{margin-top:0}
 .data-io-msg{font-size:13px;font-weight:700;margin-top:8px;min-height:1.2em;color:var(--ink-2)}
 .data-io-msg.err{color:var(--red)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);z-index:50;max-width:min(92vw,480px);background:#0f4d2e;color:#fff;font-size:14px;font-weight:800;line-height:1.5;padding:12px 18px;border-radius:12px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.err{background:#b3261e}
 
 /* Mobile sticky summary */
 .mobile-bar{position:fixed;left:10px;right:10px;bottom:calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));z-index:20;background:var(--bar-bg);color:var(--bar-ink);border:1px solid var(--bar-border);border-radius:14px;padding:10px 14px;display:none;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.22)}
@@ -850,6 +853,19 @@ function setDataIoMsg(text,isErr){
   msg.textContent=text;
   msg.classList.toggle("err",!!isErr);
 }
+/* Toast: short success/error notice near the bottom of the screen.
+   role="status" announces it to screen readers; pointer-events:none
+   (see CSS) so it never traps keyboard focus. Auto-hides after 3s. */
+var toastTimer=null;
+function showToast(text,isErr){
+  var t=$("toast");
+  if(!t){setDataIoMsg(text,!!isErr);return;}
+  t.textContent=text;
+  t.classList.toggle("err",!!isErr);
+  t.classList.add("show");
+  if(toastTimer)clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){t.classList.remove("show");},3000);
+}
 function exportToFile(){
   var text=JSON.stringify(buildExportData(),null,2);
   var d=new Date();
@@ -860,20 +876,31 @@ function exportToFile(){
     var url=URL.createObjectURL(blob);
     var a=document.createElement("a");
     a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
-    setTimeout(function(){URL.revokeObjectURL(url)},1000);
-    setDataIoMsg("書き出しました："+name+"。このファイルを別のブラウザで読み込むと、同じ内容が使えます。",false);
+    /* Revoking after 1s is too fast: iOS Safari may fetch the blob URL
+       after a delay, so a revoked URL silently fails the download. */
+    setTimeout(function(){URL.revokeObjectURL(url)},60000);
+    var isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent||"");
+    var msg="書き出しました："+name+"。このファイルを別のブラウザで読み込むと、同じ内容が使えます。";
+    if(isIOS)msg+=" iPhoneではJSONが新しいタブで開く場合があります。そのときは共有ボタンから「ファイルに保存」を選んでください。";
+    showToast("書き出しました",false);
+    setDataIoMsg(msg,false);
   }catch(e){
+    showToast("書き出せませんでした",true);
     setDataIoMsg("ダウンロードできませんでした。「データをコピーする」でコピーして、テキストファイルに貼り付けてください。",true);
   }
 }
 function exportToClipboard(){
   var text=JSON.stringify(buildExportData(),null,2);
-  function done(){setDataIoMsg("コピーしました。別のブラウザの「貼り付けて読み込む」に貼り付けてください。",false);}
-  function fail(){setDataIoMsg("コピーできませんでした。「データを書き出す」でファイル保存をお試しください。",true);}
+  function done(){showToast("コピーしました",false);setDataIoMsg("コピーしました。別のブラウザの「貼り付けて読み込む」に貼り付けてください。",false);}
+  function fail(){showToast("コピーできませんでした",true);setDataIoMsg("コピーできませんでした。「データを書き出す」でファイル保存をお試しください。",true);}
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,fail);}
   else{
     var ta=$("importText");ta.value=text;ta.focus();ta.select();
-    try{document.execCommand("copy");done();}catch(e){fail();}
+    /* execCommand returns false (without throwing) when the copy fails,
+       so check its return value instead of assuming success. */
+    var ok=false;
+    try{ok=document.execCommand("copy");}catch(e){ok=false;}
+    if(ok)done();else fail();
   }
 }
 function validateImport(obj){
@@ -947,5 +974,6 @@ setInterval(function(){
 },60000);
 })();
 </script>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
