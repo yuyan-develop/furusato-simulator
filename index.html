@@ -163,6 +163,12 @@ details.more summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--g
 .faq summary{cursor:pointer;font-weight:800;font-size:14.5px;padding:10px 0}.faq p{font-size:13.5px;color:var(--ink-2);padding:0 0 14px}
 footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:var(--ink-3);font-size:12px;line-height:1.8}
 
+/* Storage note + reset */
+.storage-bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px}
+.storage-bar p{font-size:12.5px;color:var(--ink-2);line-height:1.6;flex:1;min-width:220px}
+.reset-btn{border:1.5px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:999px;padding:9px 16px;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
+.reset-btn.armed{border-color:var(--red);color:var(--red);background:var(--red-soft)}
+
 /* Mobile sticky summary */
 .mobile-bar{position:fixed;left:10px;right:10px;bottom:calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));z-index:20;background:var(--bar-bg);color:var(--bar-ink);border:1px solid var(--bar-border);border-radius:14px;padding:10px 14px;display:none;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.22)}
 .mobile-bar .mb-label{font-size:11px;color:var(--bar-label);font-weight:700}.mobile-bar .mb-value{font-weight:900;font-size:18px;line-height:1.2}.mobile-bar a{background:var(--bar-btn-bg);color:var(--bar-btn-ink);text-decoration:none;font-weight:900;font-size:13px;border-radius:999px;padding:9px 13px;white-space:nowrap}
@@ -290,7 +296,7 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
   <!-- STEP 2 -->
   <section id="my-list" aria-labelledby="check-title">
     <div class="sec-head"><span class="step-no">2</span><h2 id="check-title">自分の寄付を追加する</h2></div>
-    <p class="sec-sub">寄付1件につき、ワンストップ申請が1回必要です。寄付した自治体をここに追加しておくと、合計金額・自治体数・申請の進み具合がひと目で分かります。追加した内容はこのページを開いている間だけ表示されます。</p>
+    <p class="sec-sub">寄付1件につき、ワンストップ申請が1回必要です。寄付した自治体をここに追加しておくと、合計金額・自治体数・申請の進み具合がひと目で分かります。入力内容はこのブラウザに自動で保存されるので、ページを閉じても次に開いたときにそのまま表示されます。</p>
 
     <div class="card add-card">
       <h3>寄付を1件追加</h3>
@@ -332,6 +338,11 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
         <p>上のフォームから1件目を追加してください。追加すると、上のシミュレーターの「すでに寄付した金額」に合計が反映され、あとどれだけ寄付できるかが分かります。</p>
       </div>
       <div id="donationRows"></div>
+    </div>
+
+    <div class="storage-bar">
+      <p>入力内容（年収・家族構成・控除・寄付リスト・申請チェック）は、このブラウザ内（localStorage）にだけ保存され、サーバーには送信されません。</p>
+      <button type="button" class="reset-btn" id="resetBtn">保存した内容をリセット</button>
     </div>
 
     <div class="cond-note" style="margin-top:14px">
@@ -441,6 +452,7 @@ function calc(){
   $("dEmpIncome").textContent=yen(empIncome);$("dTaxableIT").textContent=yen(taxableIT);$("dRate").textContent=(rate*100).toFixed(0)+"％";$("dTaxableRes").textContent=yen(taxableRes);$("dLevy").textContent=yen(levy);
   var presets=document.querySelectorAll(".presets button");
   for(var i=0;i<presets.length;i++){presets[i].classList.toggle("active",parseInt(presets[i].getAttribute("data-income"),10)===numVal(incomeNum,500))}
+  saveState();
 }
 incomeRange.addEventListener("input",function(){incomeNum.value=incomeRange.value;calc()});
 incomeNum.addEventListener("input",function(){var v=numVal(incomeNum,0);if(v>=200&&v<=1200)incomeRange.value=v;calc()});
@@ -522,6 +534,103 @@ $("addForm").addEventListener("submit",function(e){
   // keep focus usable on mobile: scroll checklist into view slightly
   document.querySelector(".progress-card").scrollIntoView({behavior:"smooth",block:"nearest"});
 });
+/* Persistence: inputs + donations saved to this browser's localStorage only. Nothing is sent to a server. */
+var STORAGE_KEY="furusato-simulator-v1";
+var suppressSave=false;
+function saveState(){
+  if(suppressSave)return;
+  try{
+    var famEl=document.querySelector('input[name="family"]:checked');
+    localStorage.setItem(STORAGE_KEY,JSON.stringify({
+      income:incomeNum.value,
+      family:famEl?famEl.value:"single",
+      depSpecific:$("depSpecific").value,
+      depGeneral:$("depGeneral").value,
+      depElderly:$("depElderly").value,
+      social:socialNum.value,
+      socialAuto:socialAuto.checked,
+      other:otherNum.value,
+      housing:housingNum.value,
+      donations:donations,
+      nextId:nextId
+    }));
+  }catch(e){}
+}
+function setSelectValue(el,val){
+  if(val==null)return;
+  for(var i=0;i<el.options.length;i++){if(el.options[i].value===String(val)){el.value=String(val);return}}
+}
+function loadState(){
+  var raw=null;
+  try{raw=localStorage.getItem(STORAGE_KEY)}catch(e){}
+  if(!raw)return;
+  var s=null;
+  try{s=JSON.parse(raw)}catch(e){return}
+  if(!s||typeof s!=="object")return;
+  if(s.income!=null&&s.income!==""){
+    incomeNum.value=s.income;
+    var iv=parseFloat(s.income);
+    if(!isNaN(iv)&&iv>=200&&iv<=1200)incomeRange.value=iv;
+  }
+  if(s.family){
+    var famEl=document.querySelector('input[name="family"][value="'+s.family+'"]');
+    if(famEl)famEl.checked=true;
+  }
+  setSelectValue($("depSpecific"),s.depSpecific);
+  setSelectValue($("depGeneral"),s.depGeneral);
+  setSelectValue($("depElderly"),s.depElderly);
+  socialAuto.checked=s.socialAuto!==false;
+  if(s.social!=null&&s.social!=="")socialNum.value=s.social;
+  if(s.other!=null&&s.other!=="")otherNum.value=s.other;
+  if(s.housing!=null&&s.housing!=="")housingNum.value=s.housing;
+  if(Array.isArray(s.donations)){
+    var clean=[],maxId=0;
+    s.donations.forEach(function(d){
+      if(!d||typeof d.name!=="string"||!d.name)return;
+      var amt=parseFloat(d.amount);
+      if(isNaN(amt)||amt<=0)return;
+      var id=parseInt(d.id,10);
+      if(isNaN(id)||id<=0)id=maxId+1;
+      if(id>maxId)maxId=id;
+      clean.push({id:id,name:d.name,amount:Math.round(amt),date:typeof d.date==="string"?d.date:"",portal:typeof d.portal==="string"?d.portal:"",done:!!d.done});
+    });
+    donations=clean;
+    var storedNext=parseInt(s.nextId,10);
+    nextId=(!isNaN(storedNext)&&storedNext>maxId)?storedNext:maxId+1;
+  }
+}
+
+/* Reset: wipe saved data and return every input to its initial value */
+var resetBtn=$("resetBtn"),resetArmed=false,resetTimer=null;
+function disarmReset(){
+  resetArmed=false;
+  resetBtn.textContent="保存した内容をリセット";
+  resetBtn.classList.remove("armed");
+  if(resetTimer){clearTimeout(resetTimer);resetTimer=null}
+}
+resetBtn.addEventListener("click",function(){
+  if(!resetArmed){
+    resetArmed=true;
+    resetBtn.textContent="もう一度押すと、保存した内容をすべて消します";
+    resetBtn.classList.add("armed");
+    resetTimer=setTimeout(disarmReset,4000);
+    return;
+  }
+  disarmReset();
+  try{localStorage.removeItem(STORAGE_KEY)}catch(e){}
+  suppressSave=true;
+  incomeNum.value="500";incomeRange.value="500";
+  var single=document.querySelector('input[name="family"][value="single"]');
+  if(single)single.checked=true;
+  $("depSpecific").value="0";$("depGeneral").value="0";$("depElderly").value="0";
+  socialAuto.checked=true;socialNum.value="73";otherNum.value="0";housingNum.value="0";
+  donations=[];nextId=1;
+  renderDonations();
+  suppressSave=false;
+  try{localStorage.removeItem(STORAGE_KEY)}catch(e){}
+});
+
+loadState();
 calc();renderDonations();
 })();
 </script>
