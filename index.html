@@ -13,13 +13,13 @@
 <style>
 :root{
   --bg:#f2f5f1; --surface:#ffffff; --surface-2:#eef2ec; --ink:#18211b; --ink-2:#5b675e; --ink-3:#67716a;
-  --line:#dce3db; --green:#177245; --green-deep:#0f4d2e; --green-soft:#e2f1e6; --amber:#9a5a08; --amber-soft:#fdf0d7;
-  --red:#b3261e; --red-soft:#fbe9e7; --gold:#b78a1f; --radius:18px; --radius-sm:12px;
+  --line:#dce3db; --green:#177245; --green-deep:#0f4d2e; --green-soft:#e2f1e6; --amber:#ea580c; --amber-soft:#fdf0d7;
+  --red:#b3261e; --red-soft:#fbe9e7; --gold:#b78a1f; --blue:#2563eb; --radius:18px; --radius-sm:12px;
   --bar-bg:#18211b; --bar-ink:#ffffff; --bar-label:#c9d4ca; --bar-btn-bg:#ffffff; --bar-btn-ink:#18211b; --bar-border:#18211b;
   --shadow:0 1px 2px rgba(18,38,22,.05),0 10px 28px rgba(18,38,22,.06);
 }
 @media (prefers-color-scheme: dark){
-  :root{ --bg:#0f1410; --surface:#1a211c; --surface-2:#232c25; --ink:#e9ede9; --ink-2:#aab6ac; --ink-3:#9aa79c; --line:#2e3a30; --green:#4cc07a; --green-deep:#9adbb0; --green-soft:#1e3023; --amber:#e8a34c; --amber-soft:#33270f; --red:#f08a84; --red-soft:#3a1d1b; --gold:#d9b45c; --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.25); --bar-bg:#eef4ee; --bar-ink:#131c15; --bar-label:#46564a; --bar-btn-bg:#0f4d2e; --bar-btn-ink:#ffffff; --bar-border:#eef4ee; }
+  :root{ --bg:#0f1410; --surface:#1a211c; --surface-2:#232c25; --ink:#e9ede9; --ink-2:#aab6ac; --ink-3:#9aa79c; --line:#2e3a30; --green:#4cc07a; --green-deep:#9adbb0; --green-soft:#1e3023; --amber:#fb923c; --amber-soft:#33270f; --red:#f08a84; --red-soft:#3a1d1b; --gold:#d9b45c; --blue:#7aa5f8; --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.25); --bar-bg:#eef4ee; --bar-ink:#131c15; --bar-label:#46564a; --bar-btn-bg:#0f4d2e; --bar-btn-ink:#ffffff; --bar-border:#eef4ee; }
 }
 *{box-sizing:border-box}
 :focus-visible{outline:3px solid var(--green);outline-offset:2px}
@@ -314,7 +314,7 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
         <div class="breakdown">
           <h3>上限まで寄付した場合の控除の内訳</h3>
           <div class="bd-row"><span>所得税</span><span class="bar"><i id="barIncome" style="background:var(--green);width:0%"></i></span><span class="num" id="amtIncome">—</span></div>
-          <div class="bd-row"><span>住民税（基本分）</span><span class="bar"><i id="barBasic" style="background:var(--gold);width:0%"></i></span><span class="num" id="amtBasic">—</span></div>
+          <div class="bd-row"><span>住民税（基本分）</span><span class="bar"><i id="barBasic" style="background:var(--blue);width:0%"></i></span><span class="num" id="amtBasic">—</span></div>
           <div class="bd-row"><span>住民税（特例分）</span><span class="bar"><i id="barSpecial" style="background:var(--amber);width:0%"></i></span><span class="num" id="amtSpecial">—</span></div>
         </div>
         <table class="detail-table">
