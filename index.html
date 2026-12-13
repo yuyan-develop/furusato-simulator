@@ -137,6 +137,13 @@ details.more{margin-top:14px}
 /* Donation form + checklist */
 .add-card{padding:18px 20px;margin-bottom:14px}
 .add-card h3{font-size:16px;font-weight:900;margin-bottom:4px}
+.add-details{margin-top:14px}
+.add-details summary{list-style:none;cursor:pointer;background:var(--green);color:#fff;font-weight:900;font-size:15px;border-radius:12px;padding:13px 16px;display:flex;align-items:center;gap:10px}
+.add-details summary::-webkit-details-marker{display:none}
+.add-details summary .plus{font-size:19px;line-height:1;transition:transform .2s ease}
+.add-details[open ] summary .plus{transform:rotate(45deg)}
+.add-details summary:focus-visible{outline:3px solid var(--green-deep);outline-offset:2px}
+.add-details .add-card{margin-top:12px;margin-bottom:0}
 .add-card>p{font-size:13px;color:var(--ink-2);margin-bottom:14px}
 .add-grid{display:grid;grid-template-columns:1.4fr .8fr .9fr 1fr;gap:10px}
 @media(max-width:760px){.add-grid{grid-template-columns:1fr 1fr}}
@@ -354,30 +361,6 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
     <div class="sec-head"><span class="step-no">2</span><h2 id="check-title">自分の寄付を追加する</h2></div>
     <p class="sec-sub">寄付1件につき、ワンストップ申請が1回必要です。寄付した自治体をここに追加しておくと、合計金額・自治体数・申請の進み具合がひと目で分かります。入力内容はこのブラウザに自動で保存されるので、ページを閉じても次に開いたときにそのまま表示されます。</p>
 
-    <div class="card add-card">
-      <h3>寄付を1件追加</h3>
-      <p>受領証明書や寄付サイトの履歴を見ながら入力してください。同じ自治体に複数回寄付した場合は、1件ずつ追加します。<span id="addYearNote">寄付日が未入力の場合は、選択中の対象年（2026年分）の寄付として集計します。</span></p>
-      <form id="addForm" novalidate>
-        <div class="add-grid">
-          <div class="muni-full" style="grid-column:1/-1">
-            <div class="muni-grid">
-              <div><label for="fPref">都道府県 *</label><select id="fPref"><option value="">都道府県を選ぶ</option></select></div>
-              <div><label for="fMuniSearch">自治体を検索</label><input class="text-input" id="fMuniSearch" type="search" placeholder="例）たいき／札幌" autocomplete="off" disabled></div>
-              <div><label for="fMuni">自治体 *</label><select id="fMuni" disabled><option value="">先に都道府県を選んでください</option></select></div>
-              <div id="fFreeWrap" hidden><label for="fNameFree">自治体名（手入力） *</label><input class="text-input" id="fNameFree" type="text" placeholder="例）北海道 大樹町" autocomplete="off"></div>
-              <div><label for="fAmount">寄付金額（円） *</label><input class="text-input num" id="fAmount" type="number" min="1000" step="500" placeholder="例）10,000" inputmode="numeric"></div>
-              <div><label for="fDate">寄付日</label><input class="text-input" id="fDate" type="date"></div>
-            </div>
-            <p class="data-note">自治体リストは、デジタル庁アドレス・ベース・レジストリ由来の公開データ（Geolonia japanese-addresses-v2）をビルド時に取り込んだ静的データです。開くたびに外部APIは呼びません。市区町村の統廃合に合わせて、年1回程度の差し替えで十分です。</p>
-          </div>
-          <div style="grid-column:1/-1"><label for="fPortal">申請窓口（ワンストップ申請先）</label><select id="fPortal"><option value="">自治体からの案内で確認</option><option value="自治体マイページ">自治体マイページ</option><option value="ふるまど">ふるまど</option><option value="ふるさとPASS">ふるさとPASS</option><option value="さとふる">さとふる</option><option value="楽天ふるさと納税">楽天ふるさと納税</option><option value="ふるなび">ふるなび</option><option value="郵送">郵送で申請</option><option value="その他">その他</option></select><p class="portal-hint" id="portalHint">自治体を選ぶと、申請先が一意に決まる場合だけ自動で入ります。決まらない場合は自動入力せず、寄付時の案内や受領証明書で確認して選んでください。</p></div>
-        </div>
-        <p class="form-msg" id="formMsg" role="alert"></p>
-        <button class="add-btn" type="submit">＋ この寄付を追加する</button>
-      </form>
-    </div>
-
-
     <div class="card progress-card">
       <div class="progress-top"><span class="p-title">ワンストップ申請の進み具合（<span id="progressYearLabel">2026</span>年分）</span><span class="p-count num" aria-live="polite" aria-atomic="true"><span id="doneCount">0</span> / <span id="totalCount">0</span> <small>件 完了</small></span></div>
       <p class="p-other-years" id="otherYearsNote" hidden></p>
@@ -393,10 +376,35 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
     <div class="card donation-list" id="donationList">
       <div class="empty" id="emptyState">
         <strong>まだ寄付が登録されていません</strong>
-        <p>上のフォームから1件目を追加してください。追加すると、上のシミュレーターの「すでに寄付した金額」に合計が反映され、あとどれだけ寄付できるかが分かります。</p>
+        <p>下の「寄付を1件追加する」を開いて、1件目を追加してください。追加すると、上のシミュレーターの「すでに寄付した金額」に合計が反映され、あとどれだけ寄付できるかが分かります。</p>
       </div>
       <div id="donationRows"></div>
     </div>
+
+    <details class="add-details" id="addFormBox">
+      <summary><span class="plus" aria-hidden="true">＋</span>寄付を1件追加する</summary>
+        <div class="card add-card">
+        <p>受領証明書や寄付サイトの履歴を見ながら入力してください。同じ自治体に複数回寄付した場合は、1件ずつ追加します。<span id="addYearNote">寄付日が未入力の場合は、選択中の対象年（2026年分）の寄付として集計します。</span></p>
+        <form id="addForm" novalidate>
+          <div class="add-grid">
+            <div class="muni-full" style="grid-column:1/-1">
+              <div class="muni-grid">
+                <div><label for="fPref">都道府県 *</label><select id="fPref"><option value="">都道府県を選ぶ</option></select></div>
+                <div><label for="fMuniSearch">自治体を検索</label><input class="text-input" id="fMuniSearch" type="search" placeholder="例）たいき／札幌" autocomplete="off" disabled></div>
+                <div><label for="fMuni">自治体 *</label><select id="fMuni" disabled><option value="">先に都道府県を選んでください</option></select></div>
+                <div id="fFreeWrap" hidden><label for="fNameFree">自治体名（手入力） *</label><input class="text-input" id="fNameFree" type="text" placeholder="例）北海道 大樹町" autocomplete="off"></div>
+                <div><label for="fAmount">寄付金額（円） *</label><input class="text-input num" id="fAmount" type="number" min="1000" step="500" placeholder="例）10,000" inputmode="numeric"></div>
+                <div><label for="fDate">寄付日</label><input class="text-input" id="fDate" type="date"></div>
+              </div>
+              <p class="data-note">自治体リストは、デジタル庁アドレス・ベース・レジストリ由来の公開データ（Geolonia japanese-addresses-v2）をビルド時に取り込んだ静的データです。開くたびに外部APIは呼びません。市区町村の統廃合に合わせて、年1回程度の差し替えで十分です。</p>
+            </div>
+            <div style="grid-column:1/-1"><label for="fPortal">申請窓口（ワンストップ申請先）</label><select id="fPortal"><option value="">自治体からの案内で確認</option><option value="自治体マイページ">自治体マイページ</option><option value="ふるまど">ふるまど</option><option value="ふるさとPASS">ふるさとPASS</option><option value="さとふる">さとふる</option><option value="楽天ふるさと納税">楽天ふるさと納税</option><option value="ふるなび">ふるなび</option><option value="郵送">郵送で申請</option><option value="その他">その他</option></select><p class="portal-hint" id="portalHint">自治体を選ぶと、申請先が一意に決まる場合だけ自動で入ります。決まらない場合は自動入力せず、寄付時の案内や受領証明書で確認して選んでください。</p></div>
+          </div>
+          <p class="form-msg" id="formMsg" role="alert"></p>
+          <button class="add-btn" type="submit">＋ この寄付を追加する</button>
+        </form>
+        </div>
+    </details>
 
     <div class="storage-bar">
       <p>入力内容（年収・家族構成・控除・寄付リスト・申請チェック）は、このブラウザ内（localStorage）にだけ保存され、サーバーには送信されません。</p>
@@ -687,7 +695,7 @@ function renderDonations(){
   var emptyEl=$("emptyState");
   emptyEl.style.display=visible.length?"none":"block";
   if(!visible.length){
-    emptyEl.innerHTML=donations.length?'<strong>'+selectedYear+'年分の寄付はまだ登録されていません</strong><p>上のフォームから'+selectedYear+'年分の1件目を追加してください。他の対象年の寄付は、対象年を切り替えると表示されます。</p>':'<strong>まだ寄付が登録されていません</strong><p>上のフォームから1件目を追加してください。追加すると、上のシミュレーターの「すでに寄付した金額」に合計が反映され、あとどれだけ寄付できるかが分かります。</p>';
+    emptyEl.innerHTML=donations.length?'<strong>'+selectedYear+'年分の寄付はまだ登録されていません</strong><p>下の「寄付を1件追加する」を開いて、'+selectedYear+'年分の1件目を追加してください。他の対象年の寄付は、対象年を切り替えると表示されます。</p>':'<strong>まだ寄付が登録されていません</strong><p>下の「寄付を1件追加する」を開いて、1件目を追加してください。追加すると、上のシミュレーターの「すでに寄付した金額」に合計が反映され、あとどれだけ寄付できるかが分かります。</p>';
   }
   var otherNote=$("otherYearsNote");
   if(otherNote){
