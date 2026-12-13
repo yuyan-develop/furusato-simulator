@@ -487,9 +487,11 @@ function calc(){
   var levy=Math.max(0,taxableRes*0.10-adjDed);
   var specialCap=levy*0.20,denom=0.90-rate*1.021,limit=2000;
   if(specialCap>0&&denom>0){limit=Math.floor((specialCap/denom+2000)/100)*100}
-  /* Effective limit based on the levy remaining after the housing-loan deduction */
-  var levyAfterHousing=Math.max(0,levy-housingRes),effLimit=2000,effCap=levyAfterHousing*0.20;
-  if(effCap>0&&denom>0){effLimit=Math.floor((effCap/denom+2000)/100)*100}
+  /* Effective limit: the total resident-tax donation credit (basic + special portions) cannot
+     exceed the levy remaining after the housing-loan deduction, so the binding cap is
+     2,000 + remaining levy / (1 - income-tax rate x 1.021), and never above the nominal limit. */
+  var levyAfterHousing=Math.max(0,levy-housingRes),effDenom=1-rate*1.021,effLimit=2000;
+  if(levyAfterHousing>0&&effDenom>0){effLimit=Math.min(limit,Math.floor((2000+levyAfterHousing/effDenom)/100)*100)}
   var base=Math.max(0,limit-2000),amtIT=base*rate*1.021,amtBasic=base*0.10,amtSpecial=Math.max(0,base-amtIT-amtBasic);
   $("limitValue").textContent=limit.toLocaleString("ja-JP");
   $("mobileLimit").textContent=limit.toLocaleString("ja-JP");
