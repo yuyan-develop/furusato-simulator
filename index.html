@@ -191,6 +191,18 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
 .reset-btn{border:1.5px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:999px;padding:9px 16px;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
 .reset-btn.armed{border-color:var(--red);color:var(--red);background:var(--red-soft)}
 
+/* Export / import saved data */
+.data-io-card{margin-top:14px;padding:16px 18px}
+.data-io-card h3{font-size:15px;font-weight:900;margin-bottom:8px}
+.data-io-card p{font-size:13.5px;color:var(--ink-2);line-height:1.7;margin-bottom:10px}
+.data-io-card label{display:block;font-weight:800;font-size:13.5px;color:var(--ink);margin-bottom:4px}
+.data-io-card input[type="file"]{font-size:13px;color:var(--ink-2);max-width:100%}
+.data-io-card textarea{width:100%;box-sizing:border-box;font-family:inherit;font-size:13px;line-height:1.5;padding:10px;border:1.5px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);color:var(--ink)}
+.data-io-card .btn-row{display:flex;gap:8px;flex-wrap:wrap}
+.data-io-card .btn-row .add-btn{margin-top:0}
+.data-io-msg{font-size:13px;font-weight:700;margin-top:8px;min-height:1.2em;color:var(--ink-2)}
+.data-io-msg.err{color:var(--red)}
+
 /* Mobile sticky summary */
 .mobile-bar{position:fixed;left:10px;right:10px;bottom:calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));z-index:20;background:var(--bar-bg);color:var(--bar-ink);border:1px solid var(--bar-border);border-radius:14px;padding:10px 14px;display:none;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.22)}
 .mobile-bar .mb-label{font-size:11px;color:var(--bar-label);font-weight:700}.mobile-bar .mb-value{font-weight:900;font-size:18px;line-height:1.2}.mobile-bar a{background:var(--bar-btn-bg);color:var(--bar-btn-ink);text-decoration:none;font-weight:900;font-size:13px;border-radius:999px;padding:9px 13px;white-space:nowrap}
@@ -358,6 +370,18 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
       </form>
     </div>
 
+
+    <div class="card mail-import-card">
+      <h3>メール転送で取り込む（試作）</h3>
+      <p>楽天の寄付完了メールを、あなた専用の転送先アドレスに転送すると、ここで内容を確認してチェックリストに追加できます。転送するだけなので、コピペは不要です。</p>
+      <p class="data-note"><strong>試作中の機能です。</strong>下のアドレスはまだ使えません。ドメイン取得と Cloudflare の設定が終わるまで、転送しても届きません。</p>
+      <p>転送先アドレス：<strong id="mailImportAddr">—</strong></p>
+      <p><button class="add-btn" type="button" id="mailImportCopy">転送先アドレスをコピー</button>
+      <button class="add-btn" type="button" id="mailImportCheck">取り込みを確認</button></p>
+      <p class="form-msg" id="mailImportMsg" role="status"></p>
+      <div id="mailImportList"></div>
+    </div>
+
     <div class="card progress-card">
       <div class="progress-top"><span class="p-title">ワンストップ申請の進み具合（<span id="progressYearLabel">2026</span>年分）</span><span class="p-count num" aria-live="polite" aria-atomic="true"><span id="doneCount">0</span> / <span id="totalCount">0</span> <small>件 完了</small></span></div>
       <p class="p-other-years" id="otherYearsNote" hidden></p>
@@ -381,6 +405,21 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;color:v
     <div class="storage-bar">
       <p>入力内容（年収・家族構成・控除・寄付リスト・申請チェック）は、このブラウザ内（localStorage）にだけ保存され、サーバーには送信されません。</p>
       <button type="button" class="reset-btn" id="resetBtn">保存した内容をリセット</button>
+    </div>
+
+    <div class="card data-io-card">
+      <h3>データの書き出し・読み込み</h3>
+      <p>入力内容をファイルに書き出して、別のブラウザ（例：iPhoneのブラウザ → Edge）へ移せます。書き出したファイルには年収や寄付の内容が含まれるので、他人と共有せず、大切に保管してください。ファイルや貼り付けた内容がサーバーに送られることはありません。</p>
+      <div class="btn-row">
+        <button type="button" class="add-btn" id="exportBtn">データを書き出す（JSONファイル）</button>
+        <button type="button" class="add-btn" id="exportCopyBtn">データをコピーする</button>
+      </div>
+      <p style="margin-top:14px"><label for="importFile">ファイルから読み込む</label>
+      <input type="file" id="importFile" accept=".json,application/json"></p>
+      <p><label for="importText">貼り付けて読み込む</label>
+      <textarea id="importText" rows="4" placeholder="書き出したJSONをここに貼り付けてください"></textarea></p>
+      <div class="btn-row"><button type="button" class="add-btn" id="importTextBtn">貼り付けた内容を読み込む</button></div>
+      <p class="data-io-msg" id="dataIoMsg" role="status" aria-live="polite"></p>
     </div>
 
     <div class="cond-note" style="margin-top:14px">
@@ -697,27 +736,88 @@ $("addForm").addEventListener("submit",function(e){
   // keep focus usable on mobile: scroll checklist into view slightly
   document.querySelector(".progress-card").scrollIntoView({behavior:"smooth",block:"nearest"});
 });
+
+/* メール転送取り込み（試作）: トークンはこのブラウザ内で作り localStorage にだけ保存する。 */
+function getMailImportToken(){
+  var t=null;
+  try{ t=localStorage.getItem("furusato-mail-import-token"); }catch(e){ t=null; }
+  if(!t){
+    var a=new Uint8Array(16);
+    if(window.crypto&&crypto.getRandomValues){ crypto.getRandomValues(a); }
+    else { for(var i=0;i<16;i++)a[i]=Math.floor(Math.random()*256); }
+    t=Array.from(a).map(function(b){return b.toString(16).padStart(2,"0");}).join("");
+    try{ localStorage.setItem("furusato-mail-import-token",t); }catch(e){}
+  }
+  return t;
+}
+(function initMailImport(){
+  var addrEl=document.getElementById("mailImportAddr");
+  if(!addrEl)return;
+  var token=getMailImportToken();
+  // ドメインは未取得のため example のプレースホルダ。試作では送信できない。
+  addrEl.textContent="import+"+token+"@furusato-import.example";
+  document.getElementById("mailImportCopy").addEventListener("click",function(){
+    var addr=addrEl.textContent;
+    var msg=document.getElementById("mailImportMsg");
+    function done(){ msg.textContent="転送先アドレスをコピーしました。"; }
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(addr).then(done,function(){msg.textContent="コピーできませんでした。アドレスを長押しでコピーしてください。";}); }
+    else { msg.textContent="コピーできませんでした。アドレスを長押しでコピーしてください。"; }
+  });
+  document.getElementById("mailImportCheck").addEventListener("click",function(){
+    var msg=document.getElementById("mailImportMsg");
+    var list=document.getElementById("mailImportList");
+    msg.textContent="確認中…";
+    // 試作スタブ: 本番では GET /mail-import/pending?token=<token> を呼ぶ。
+    // ここでは同階層の mail-import-pending.json（ローカルの見本）を読み、無ければ「なし」と表示する。
+    fetch("mail-import-pending.json").then(function(r){ if(!r.ok)throw new Error("not found"); return r.json(); }).then(function(data){
+      var items=(data&&data.items)||[];
+      list.innerHTML="";
+      if(!items.length){ msg.textContent="取り込み待ちの寄付はありません。"; return; }
+      msg.textContent=items.length+"件の取り込み待ちがあります。内容を確認して追加してください。";
+      items.forEach(function(it){
+        var row=document.createElement("div");
+        row.className="donation";
+        row.innerHTML='<span class="d-main"><span class="d-name">'+escapeHtml(it.municipality)+'</span><span class="d-meta">寄付日：'+escapeHtml(it.date||"不明")+'</span></span><span class="d-right"><span class="d-amt num">'+yen(it.amount)+'</span></span>';
+        var btn=document.createElement("button");
+        btn.type="button"; btn.className="add-btn"; btn.textContent="追加する";
+        btn.addEventListener("click",function(){
+          var y=it.date?parseInt(it.date.slice(0,4),10):selectedYear;
+          donations.push({id:nextId++,name:it.municipality,amount:it.amount,date:it.date||"",portal:"",done:false,year:y});
+          renderDonations();
+          btn.disabled=true; btn.textContent="追加済み";
+        });
+        row.appendChild(btn);
+        list.appendChild(row);
+      });
+    }).catch(function(){ msg.textContent="プロトタイプ：取り込み待ちの寄付はありません（スタブ応答）。"; });
+  });
+})();
+
 /* Persistence: inputs + donations saved to this browser's localStorage only. Nothing is sent to a server. */
 var STORAGE_KEY="furusato-simulator-v1";
 var suppressSave=false;
+/* The saved-data shape. saveState, export and import all use this same object. */
+function collectState(){
+  var famEl=document.querySelector('input[name="family"]:checked');
+  return {
+    selectedYear:selectedYear,
+    income:incomeNum.value,
+    family:famEl?famEl.value:"single",
+    depSpecific:$("depSpecific").value,
+    depGeneral:$("depGeneral").value,
+    depElderly:$("depElderly").value,
+    social:socialNum.value,
+    socialAuto:socialAuto.checked,
+    other:otherNum.value,
+    housing:housingNum.value,
+    donations:donations,
+    nextId:nextId
+  };
+}
 function saveState(){
   if(suppressSave)return;
   try{
-    var famEl=document.querySelector('input[name="family"]:checked');
-    localStorage.setItem(STORAGE_KEY,JSON.stringify({
-      selectedYear:selectedYear,
-      income:incomeNum.value,
-      family:famEl?famEl.value:"single",
-      depSpecific:$("depSpecific").value,
-      depGeneral:$("depGeneral").value,
-      depElderly:$("depElderly").value,
-      social:socialNum.value,
-      socialAuto:socialAuto.checked,
-      other:otherNum.value,
-      housing:housingNum.value,
-      donations:donations,
-      nextId:nextId
-    }));
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(collectState()));
   }catch(e){}
 }
 function setSelectValue(el,val){
@@ -804,6 +904,97 @@ resetBtn.addEventListener("click",function(){
   renderDonations();
   suppressSave=false;
   try{localStorage.removeItem(STORAGE_KEY)}catch(e){}
+});
+
+/* Export / import saved data: move the same localStorage data to another browser.
+   Client-side only; nothing is sent to a server. Export format:
+   {app:"furusato-simulator", version:1, exportedAt:"<ISO date>", data:<collectState() shape>} */
+function buildExportData(){
+  return {app:"furusato-simulator",version:1,exportedAt:new Date().toISOString(),data:collectState()};
+}
+function setDataIoMsg(text,isErr){
+  var msg=$("dataIoMsg");
+  msg.textContent=text;
+  msg.classList.toggle("err",!!isErr);
+}
+function exportToFile(){
+  var text=JSON.stringify(buildExportData(),null,2);
+  var d=new Date();
+  var pad=function(n){return String(n).padStart(2,"0")};
+  var name="furusato-simulator-data-"+d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+".json";
+  try{
+    var blob=new Blob([text],{type:"application/json"});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement("a");
+    a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url)},1000);
+    setDataIoMsg("書き出しました："+name+"。このファイルを別のブラウザで読み込むと、同じ内容が使えます。",false);
+  }catch(e){
+    setDataIoMsg("ダウンロードできませんでした。「データをコピーする」でコピーして、テキストファイルに貼り付けてください。",true);
+  }
+}
+function exportToClipboard(){
+  var text=JSON.stringify(buildExportData(),null,2);
+  function done(){setDataIoMsg("コピーしました。別のブラウザの「貼り付けて読み込む」に貼り付けてください。",false);}
+  function fail(){setDataIoMsg("コピーできませんでした。「データを書き出す」でファイル保存をお試しください。",true);}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,fail);}
+  else{
+    var ta=$("importText");ta.value=text;ta.focus();ta.select();
+    try{document.execCommand("copy");done();}catch(e){fail();}
+  }
+}
+function validateImport(obj){
+  if(!obj||typeof obj!=="object")return "JSONの形式が正しくありません。";
+  if(obj.app!=="furusato-simulator"||obj.version!==1)return "このファイルはふるさと納税シミュレーターの書き出しデータではありません。";
+  var d=obj.data;
+  if(!d||typeof d!=="object")return "データが含まれていません。";
+  if(d.donations!=null&&!Array.isArray(d.donations))return "寄付リストの形式が正しくありません。";
+  if(Array.isArray(d.donations)){
+    for(var i=0;i<d.donations.length;i++){
+      var it=d.donations[i];
+      if(!it||typeof it.name!=="string"||!it.name)return "寄付リストに名前のない寄付があります。";
+      var amt=parseFloat(it.amount);
+      if(isNaN(amt)||amt<=0)return "寄付リストに金額が正しくない寄付があります。";
+    }
+  }
+  return null;
+}
+function applyImport(text){
+  var obj=null;
+  try{obj=JSON.parse(text)}catch(e){
+    setDataIoMsg("読み込めませんでした：JSONとして読み取れません。書き出したファイルをそのまま使ってください。現在の内容は変わっていません。",true);
+    return;
+  }
+  var err=validateImport(obj);
+  if(err){
+    setDataIoMsg("読み込めませんでした："+err+" 現在の内容は変わっていません。",true);
+    return;
+  }
+  if(!Array.isArray(obj.data.donations))obj.data.donations=[];
+  var count=obj.data.donations.length;
+  if(!window.confirm("このブラウザの入力内容を、読み込むデータで置き換えますか？\n現在の内容（寄付"+donations.length+"件）は消えます。"))return;
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(obj.data))}catch(e){
+    setDataIoMsg("読み込めませんでした：このブラウザに保存できませんでした。現在の内容は変わっていません。",true);
+    return;
+  }
+  loadState();updateYearUI();calc();renderDonations();
+  setDataIoMsg("読み込みました。寄付"+count+"件を含むデータを反映しました。",false);
+}
+$("exportBtn").addEventListener("click",exportToFile);
+$("exportCopyBtn").addEventListener("click",exportToClipboard);
+$("importFile").addEventListener("change",function(){
+  var f=this.files&&this.files[0];
+  if(!f)return;
+  var reader=new FileReader();
+  reader.onload=function(){applyImport(String(reader.result));};
+  reader.onerror=function(){setDataIoMsg("ファイルを読めませんでした。",true);};
+  reader.readAsText(f);
+  this.value="";
+});
+$("importTextBtn").addEventListener("click",function(){
+  var t=$("importText").value.trim();
+  if(!t){setDataIoMsg("貼り付ける内容が空です。書き出したJSONを貼り付けてください。",true);return;}
+  applyImport(t);
 });
 
 loadState();
