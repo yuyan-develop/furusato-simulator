@@ -4,6 +4,7 @@
 # テストは 2026年分（令和8年分）のルールで限度額を検証する。
 # index.html の計算式が古い間はテストは失敗する（それが目的）。
 # 計算式の根拠と変更点は NOTES-formula-2026.md を参照。
+# a11y チェック (tests/a11y-check.mjs) も同じジョブで実行する。
 #
 # 注意: このファイルは GitHub API 経由では上げられない
 # （Muse の GitHub 連携に workflows 権限がないため）。
@@ -31,3 +32,7 @@ jobs:
 
       - name: Run calculation tests
         run: node tests/calc-tests.mjs
+
+      - name: Run accessibility checks
+        run: node tests/a11y-check.mjs
+ 
