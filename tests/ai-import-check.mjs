@@ -185,17 +185,51 @@ check(
   isDuplicateDonation({ name: "北海道 大樹町", amount: 10000, date: "2026-12-05" }, existing),
 );
 
-// --- UI / プロンプトの静的チェック ---
+// --- プロンプト生成（本物のコードを抜き出して実行） ---
+const promptStart = html.indexOf("function aiPromptFieldLines(");
+const promptEnd = html.indexOf("function extractAiJson(", promptStart);
+if (promptStart === -1 || promptEnd === -1) throw new Error("AI prompt function block not found");
+const prompts = vm.runInContext(
+  html.slice(promptStart, promptEnd) + "\n({ aiMailConnectedPrompt, aiPastePrompt });",
+  vm.createContext({}),
+);
+const mailPrompt = prompts.aiMailConnectedPrompt(2026);
+const mailPromptOtherYear = prompts.aiMailConnectedPrompt(2025);
+const pastePrompt = prompts.aiPastePrompt();
+check("mail prompt asks AI to search its mailbox", mailPrompt.includes("あなたの接続しているメールから、ふるさと納税の寄付完了メールを検索してください"));
+check("mail prompt targets the selected year", mailPrompt.includes("対象は2026年分（2026年1月1日〜2026年12月31日の寄付）"));
+check("mail prompt year follows selection", mailPromptOtherYear.includes("対象は2025年分") && !mailPromptOtherYear.includes("対象は2026年分"));
+for (const term of ["ふるさと納税 寄付完了", "受領証明書", "楽天ふるさと納税", "さとふる", "ふるなび"]) {
+  check(`mail prompt search example: ${term}`, mailPrompt.includes(term));
+}
+check("mail prompt asks for all donations found", mailPrompt.includes("見つけた全件をJSON配列で出力する"));
+check("mail prompt merges duplicate emails", mailPrompt.includes("は1件にまとめる"));
+check("mail prompt excludes unconfirmed donations", mailPrompt.includes("寄付完了が確認できないもの") && mailPrompt.includes("は含めない"));
+check("mail prompt empty result is []", mailPrompt.includes("[] だけを出力する"));
+check("paste prompt asks to process pasted email", pastePrompt.includes("次に貼るメール本文を処理してください"));
+for (const [label, prompt] of [["mail", mailPrompt], ["paste", pastePrompt]]) {
+  check(`${label} prompt asks JSON array only`, prompt.includes("出力はJSON配列のみ"));
+  check(`${label} prompt forbids guessing`, prompt.includes("推測せずnull"));
+  check(`${label} prompt forbids municipality codes`, prompt.includes("自治体コードは出力しない"));
+  check(`${label} prompt amount is donation amount`, prompt.includes("ポイント利用や割引後の支払額ではない"));
+  for (const field of ["municipality", "date", "amount", "site", "gift"]) {
+    check(`${label} prompt includes ${field}`, prompt.includes(`- ${field}:`));
+  }
+}
+
+// --- UI の静的チェック ---
 check("AI import details section exists", html.includes('id="aiImportBox"'));
-check("prompt copy button exists", html.includes('id="aiPromptCopyBtn"'));
+check("mail-connected prompt copy button exists", html.includes('id="aiMailPromptCopyBtn"') && html.includes("メール接続AI用プロンプトをコピー"));
+check("paste prompt copy button exists", html.includes('id="aiPromptCopyBtn"') && html.includes("メールを貼る用プロンプトをコピー"));
+check(
+  "mail-connected method shown before paste method",
+  html.indexOf('id="aiMailPromptCopyBtn"') !== -1 &&
+    html.indexOf('id="aiMailPromptCopyBtn"') < html.indexOf('id="aiPromptCopyBtn"'),
+);
+check("paste method is collapsed", html.includes('<details class="ai-import-sub" id="aiPastePromptBox">'));
+check("mail prompt uses selected year", html.includes("aiMailConnectedPrompt(selectedYear)"));
 check("paste textarea labelled", /<label for="aiImportText">/.test(html));
 check("preview area exists", html.includes('id="aiPreview"') && html.includes('id="aiPreviewRows"'));
-check("prompt asks JSON array only", html.includes("出力はJSON配列のみ"));
-check("prompt forbids guessing", html.includes("推測せずnull"));
-check("prompt forbids municipality codes", html.includes("自治体コードは出力しない"));
-for (const field of ["municipality", "date", "amount", "site", "gift"]) {
-  check(`prompt includes ${field}`, html.includes(`- ${field}:`));
-}
 check("no mail-import prototype UI", !/mail-import|メールインポート/.test(html));
 
 if (failures) {

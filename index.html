@@ -252,6 +252,10 @@ body.sheet-open{overflow:hidden}
 .ai-import-card{margin-top:10px;padding:16px 18px}
 .ai-import-card p{font-size:13.5px;color:var(--ink-2);line-height:1.7;margin-bottom:10px}
 .ai-import-card ol{margin:0 0 12px;padding-left:22px;font-size:13.5px;color:var(--ink-2);line-height:1.8}
+.ai-import-card h3{font-size:14.5px;font-weight:900;color:var(--ink);margin:4px 0 6px}
+.ai-import-sub{margin:4px 0 14px;border-top:1px dashed var(--line);padding-top:10px}
+.ai-import-sub summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--ink-2)}
+.ai-import-sub .ai-import-sub-body{margin-top:10px}
 .ai-import-card label{display:block;font-weight:800;font-size:13.5px;color:var(--ink);margin-bottom:4px}
 .ai-import-card textarea{width:100%;box-sizing:border-box;font-family:inherit;font-size:13px;line-height:1.5;padding:10px;border:1.5px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);color:var(--ink)}
 .ai-import-card .btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
@@ -415,13 +419,27 @@ body.sheet-open{overflow:hidden}
     <details class="ai-import-details" id="aiImportBox">
       <summary>AIで寄付を取り込む（寄付完了メールをAIに読ませる）</summary>
     <div class="card ai-import-card">
-      <p>寄付完了メールを、普段使っているAI（ChatGPT・Claude・Geminiなど）に読ませて、まとめて取り込めます。メールやAIの出力をこのページがサーバーに送ることはありません。</p>
+      <p>普段使っているAI（ChatGPT・Claude・Geminiなど）に寄付完了メールをまとめさせて、まとめて取り込めます。メールやAIの出力をこのページがサーバーに送ることはありません。</p>
+      <h3>方法1：メールに接続済みのAIを使う（おすすめ）</h3>
+      <p>Gmailなどに接続済みで、自分でメールを検索できるAIなら、プロンプトを貼るだけで寄付完了メールを集めてくれます。対象年は、選択中の対象年（<span id="aiPromptYearNote">2026年分</span>）に合わせます。</p>
       <ol>
-        <li>下のボタンで、AIに貼るプロンプトをコピーする</li>
-        <li>AIにプロンプトを貼り、続けて寄付完了メール（複数件まとめてでも可）を貼って送信する</li>
+        <li>下のボタンで、メール接続AI用プロンプトをコピーする</li>
+        <li>AIにプロンプトを貼って送信する（メール本文を貼る必要はありません）</li>
         <li>AIが出力したJSONをコピーして、下の欄に貼り付ける</li>
       </ol>
-      <div class="btn-row"><button type="button" class="add-btn" id="aiPromptCopyBtn">AIに貼るプロンプトをコピー</button></div>
+      <div class="btn-row"><button type="button" class="add-btn" id="aiMailPromptCopyBtn">メール接続AI用プロンプトをコピー</button></div>
+      <details class="ai-import-sub" id="aiPastePromptBox">
+        <summary>方法2：メール本文をAIに貼る場合</summary>
+        <div class="ai-import-sub-body">
+          <p>メールに接続していないAIでは、プロンプトに続けて寄付完了メール本文を貼ってください。</p>
+          <ol>
+            <li>下のボタンで、メールを貼る用プロンプトをコピーする</li>
+            <li>AIにプロンプトを貼り、続けて寄付完了メール（複数件まとめてでも可）を貼って送信する</li>
+            <li>AIが出力したJSONをコピーして、下の欄に貼り付ける</li>
+          </ol>
+          <div class="btn-row"><button type="button" class="add-btn" id="aiPromptCopyBtn">メールを貼る用プロンプトをコピー</button></div>
+        </div>
+      </details>
       <p><label for="aiImportText">AIの出力を貼り付ける</label>
       <textarea id="aiImportText" rows="5" placeholder="AIが出力したJSONをここに貼り付けてください（前後に説明文やコードブロックがあっても大丈夫です）"></textarea></p>
       <div class="btn-row"><button type="button" class="add-btn" id="aiImportParseBtn">内容を確認する</button></div>
@@ -756,6 +774,7 @@ function updateYearUI(){
   var pyl=$("progressYearLabel");if(pyl)pyl.textContent=selectedYear;
   var cdl=$("changeDeadlineLabel");if(cdl)cdl.textContent=deadlineLabel(selectedYear);
   var ayn=$("addYearNote");if(ayn)ayn.textContent="寄付日が未入力の場合は、選択中の対象年（"+selectedYear+"年分）の寄付として集計します。";
+  var apy=$("aiPromptYearNote");if(apy)apy.textContent=selectedYear+"年分";
   document.title="ふるさと納税シミュレーター（"+selectedYear+"年分）｜限度額計算とワンストップ申請チェックリスト";
   /* Jan 1-10 alert: previous year's deadline is imminent, whichever year is selected */
   var alertBox=$("earlyJanAlert");
@@ -1093,28 +1112,70 @@ $("importTextBtn").addEventListener("click",function(){
 /* AI-assisted import: the user lets their own AI (ChatGPT/Claude/Gemini...)
    read donation-completion emails and pastes the AI's JSON output here.
    Everything is parsed locally; nothing is sent to a server. */
-var AI_IMPORT_PROMPT=[
-"あなたは、ふるさと納税の寄付完了メールから寄付情報を抽出するアシスタントです。",
-"このあと貼り付けるメール本文（複数件の場合あり）から、寄付1件ごとに次の項目を抽出してください。",
-"",
-"- municipality: 自治体名（都道府県名を含める。例「熊本県球磨村」）",
-"- date: 寄付日（YYYY-MM-DD形式）",
-"- amount: 寄付金額（円、数値のみ。カンマや「円」は付けない）",
-"- site: 寄付したサイト名（例「楽天ふるさと納税」「さとふる」。不明ならnull）",
-"- gift: 返礼品名（不明ならnull）",
-"",
-"ルール:",
-"- 出力はJSON配列のみ。説明文・前置き・コードブロックは付けない",
-"- 1件だけでも配列にする",
-"- メールに書かれていない項目は推測せずnullにする",
-"- 自治体コードは出力しない",
-"- 金額は寄付金額であり、ポイント利用や割引後の支払額ではない",
-"",
-"出力例:",
-'[{"municipality":"熊本県球磨村","date":"2026-09-05","amount":15500,"site":"楽天ふるさと納税","gift":"シカ肉"}]',
-"",
-"では、次に貼るメール本文を処理してください。"
-].join("\n");
+function aiPromptFieldLines(){
+  return [
+  "- municipality: 自治体名（都道府県名を含める。例「熊本県球磨村」）",
+  "- date: 寄付日（YYYY-MM-DD形式）",
+  "- amount: 寄付金額（円、数値のみ。カンマや「円」は付けない）",
+  "- site: 寄付したサイト名（例「楽天ふるさと納税」「さとふる」。不明ならnull）",
+  "- gift: 返礼品名（不明ならnull）"
+  ];
+}
+function aiPromptRuleLines(){
+  return [
+  "ルール:",
+  "- 出力はJSON配列のみ。説明文・前置き・コードブロックは付けない",
+  "- 1件だけでも配列にする",
+  "- メールに書かれていない項目は推測せずnullにする",
+  "- 自治体コードは出力しない",
+  "- 金額は寄付金額であり、ポイント利用や割引後の支払額ではない"
+  ];
+}
+function aiPromptExampleLines(){
+  return [
+  "",
+  "出力例:",
+  '[{"municipality":"熊本県球磨村","date":"2026-09-05","amount":15500,"site":"楽天ふるさと納税","gift":"シカ肉"}]'
+  ];
+}
+/* For an AI that is connected to the user's mailbox and can search it. */
+function aiMailConnectedPrompt(year){
+  return [
+  "あなたは、ふるさと納税の寄付情報をメールから集めるアシスタントです。",
+  "あなたの接続しているメールから、ふるさと納税の寄付完了メールを検索してください。",
+  "対象は"+year+"年分（"+year+"年1月1日〜"+year+"年12月31日の寄付）です。",
+  "",
+  "検索条件の例（組み合わせて、漏れがないように検索してください）:",
+  "- 「ふるさと納税 寄付完了」",
+  "- 「ふるさと納税 受領証明書」",
+  "- サイト名「楽天ふるさと納税」「さとふる」「ふるなび」「ふるさとチョイス」「ANAのふるさと納税」「JRE MALLふるさと納税」",
+  "",
+  "見つけた寄付1件ごとに、次の項目を抽出してください。",
+  ""
+  ].concat(aiPromptFieldLines()).concat([
+  "",
+  "ルール:",
+  "- 見つけた全件をJSON配列で出力する。出力はJSON配列のみ。説明文・前置き・コードブロックは付けない",
+  "- 1件だけでも配列にする。1件も見つからなければ [] だけを出力する",
+  "- 同じ寄付についての複数のメール（寄付完了メール、受領証明書の案内、返礼品の発送メールなど）は1件にまとめる",
+  "- 寄付完了が確認できないもの（申込途中の案内、キャンペーン・広告メールなど）は含めない",
+  "- メールに書かれていない項目は推測せずnullにする",
+  "- 自治体コードは出力しない",
+  "- 金額は寄付金額であり、ポイント利用や割引後の支払額ではない"
+  ]).concat(aiPromptExampleLines()).join("\n");
+}
+/* For a plain AI: the user pastes the email text after this prompt. */
+function aiPastePrompt(){
+  return [
+  "あなたは、ふるさと納税の寄付完了メールから寄付情報を抽出するアシスタントです。",
+  "このあと貼り付けるメール本文（複数件の場合あり）から、寄付1件ごとに次の項目を抽出してください。",
+  ""
+  ].concat(aiPromptFieldLines()).concat([""]).concat(aiPromptRuleLines())
+    .concat(aiPromptExampleLines()).concat([
+  "",
+  "では、次に貼るメール本文を処理してください。"
+  ]).join("\n");
+}
 
 /* Extract a JSON value from pasted AI output. Tolerates code fences and
    explanatory text before/after the JSON. When several JSON-looking
@@ -1259,19 +1320,27 @@ function setAiImportMsg(text,isErr){
   msg.textContent=text;
   msg.classList.toggle("err",!!isErr);
 }
-$("aiPromptCopyBtn").addEventListener("click",function(){
-  function done(){showToast("プロンプトをコピーしました",false);setAiImportMsg("コピーしました。AIに貼り付けて、続けて寄付完了メールを貼って送信してください。",false);}
+function copyAiPrompt(text,doneMsg){
+  function done(){showToast("プロンプトをコピーしました",false);setAiImportMsg(doneMsg,false);}
   function fail(){showToast("コピーできませんでした",true);setAiImportMsg("コピーできませんでした。ブラウザのクリップボード許可を確認してください。",true);}
-  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(AI_IMPORT_PROMPT).then(done,fail);}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,fail);}
   else{
     var ta=document.createElement("textarea");
-    ta.value=AI_IMPORT_PROMPT;ta.style.position="fixed";ta.style.opacity="0";
+    ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
     document.body.appendChild(ta);ta.focus();ta.select();
     var ok=false;
     try{ok=document.execCommand("copy");}catch(e){ok=false;}
     ta.remove();
     if(ok)done();else fail();
   }
+}
+$("aiMailPromptCopyBtn").addEventListener("click",function(){
+  copyAiPrompt(aiMailConnectedPrompt(selectedYear),
+    "コピーしました。メールに接続済みのAIに貼り付けて送信してください（対象は"+selectedYear+"年分です）。");
+});
+$("aiPromptCopyBtn").addEventListener("click",function(){
+  copyAiPrompt(aiPastePrompt(),
+    "コピーしました。AIに貼り付けて、続けて寄付完了メールを貼って送信してください。");
 });
 function aiItemDisplayName(item){
   if(item.match.status==="matched")return item.match.display;
