@@ -30,6 +30,7 @@ node tests/calc-tests.mjs    # 計算式の検証
 node tests/a11y-check.mjs    # アクセシビリティの静的チェック
 node tests/export-check.mjs  # JSON 書き出し／読み込みの検証
 node tests/ai-import-check.mjs # AI 経由インポートのパース・自治体照合・申請先自動設定・結果表示／スクロールの検証
+node tests/seo-check.mjs     # canonical・OGP（og-image.png）・構造化データ（JSON-LD）の検証
 ```
 
 GitHub Actions では push・Pull Request 時に上記テストを実行し、テストが合格したときだけ GitHub Pages へデプロイします。CodeQL による静的解析も実行しています。
