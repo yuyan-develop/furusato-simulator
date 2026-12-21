@@ -108,6 +108,44 @@ check(
   "no DOMContentLoaded guard in inline script"
 );
 
+// 13. 折りたたみ見出しのアイコン（装飾SVG）
+// すべての <summary> が aria-hidden のインラインSVGアイコンと見出しテキストを持ち、
+// 開閉インジケーター（シェブロン回転／＋回転）があること。アイコンは currentColor で
+// ダークモードに追随し、ラベルは flex:1 + min-width:0 でモバイル幅でもはみ出さないこと。
+const summaries = [...html.matchAll(/<summary>([\s\S]*?)<\/summary>/g)];
+check("accordion summaries found", summaries.length >= 10, `${summaries.length} summaries`);
+const summaryText = (inner) => inner.replace(/<[^>]+>/g, "").replace(/[＋]/g, "").trim();
+check(
+  "every summary has a decorative svg icon and a label",
+  summaries.every((m) =>
+    /class="[^"]*\bsum-icon\b[^"]*" aria-hidden="true"><svg[^>]*focusable="false"/.test(m[1]) &&
+    /class="sum-label">[^<]+</.test(m[1]) &&
+    summaryText(m[1]).length > 0
+  )
+);
+check(
+  "every summary has an open/close indicator",
+  summaries.every((m) => /sum-chevron|class="plus |sum-plus/.test(m[1])) &&
+    /details\[open\]>summary \.sum-chevron\{transform:rotate\(180deg\)\}/.test(html) &&
+    /\.add-details\[open \] summary \.plus\{transform:rotate\(45deg\)\}/.test(html) &&
+    /details\.advanced\[open\]>summary \.sum-plus\{transform:rotate\(45deg\)\}/.test(html)
+);
+check(
+  "accordion icons use currentColor (dark mode follows text)",
+  summaries.every((m) => !/stroke="#|fill="#/.test(m[1])) &&
+    /\.sum-icon\{[^}]*color:var\(--green\)/.test(html) &&
+    /\.sum-icon--on-green\{[^}]*color:#fff/.test(html)
+);
+check(
+  "accordion labels cannot overflow on mobile",
+  /\.sum-label\{flex:1;min-width:0\}/.test(html) && /\.sum-icon\{flex:none/.test(html) &&
+    /\.sum-chevron\{flex:none/.test(html)
+);
+check(
+  "no mail-import prototype UI",
+  !/mail-import|mailImport/.test(html)
+);
+
 if (failures.length) {
   console.error(`\n${failures.length} a11y check(s) failed`);
   process.exit(1);

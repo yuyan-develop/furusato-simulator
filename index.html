@@ -143,6 +143,19 @@ details.advanced summary::-webkit-details-marker{display:none}
 .detail-table th,.detail-table td{padding:7px 2px;border-bottom:1px solid var(--line);text-align:left}.detail-table th{color:var(--ink-2);font-weight:600}.detail-table td{text-align:right;font-weight:800}
 details.more summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--green);padding:8px 0}
 details.more{margin-top:14px}
+/* Accordion heading icons (decorative inline SVG, currentColor so dark mode follows the text) */
+details.more summary,.ai-import-details summary,.ai-import-sub summary,.data-io-details summary,.faq summary{display:flex;align-items:center;gap:8px;list-style:none}
+details.more summary::-webkit-details-marker,.ai-import-details summary::-webkit-details-marker,.ai-import-sub summary::-webkit-details-marker,.data-io-details summary::-webkit-details-marker,.faq summary::-webkit-details-marker{display:none}
+.sum-icon{flex:none;width:24px;height:24px;display:grid;place-items:center;border-radius:7px;background:var(--green-soft);color:var(--green)}
+.sum-icon svg{display:block}
+.sum-icon--on-green{background:rgba(255,255,255,.2);color:#fff}
+.sum-label{flex:1;min-width:0}
+.sum-chevron{flex:none;display:grid;place-items:center;color:currentColor;opacity:.6;transition:transform .2s ease}
+details[open]>summary .sum-chevron{transform:rotate(180deg)}
+details.advanced summary{gap:8px}
+details.advanced summary .sum-plus{flex:none;transition:transform .2s ease}
+details.advanced[open]>summary .sum-plus{transform:rotate(45deg)}
+@media (prefers-reduced-motion: reduce){.sum-chevron,details.advanced summary .sum-plus,.add-details summary .plus{transition:none}}
 .formula{background:var(--surface-2);border-radius:12px;padding:12px 14px;font-size:12.5px;color:var(--ink-2);line-height:1.7}.formula code{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--ink)}
 
 /* Donation form + checklist */
@@ -351,7 +364,7 @@ body.sheet-open{overflow:hidden}
         </div>
         <a class="cta-next" href="#my-list">次へ：寄付を追加して申請を管理する →</a>
         <details class="more" id="breakdownBox">
-          <summary>控除の内訳と計算の詳細を見る</summary>
+          <summary><span class="sum-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" focusable="false"><path d="M4 20h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 20v-6M12 20V6M16.5 20v-9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="sum-label">控除の内訳と計算の詳細を見る</span><span class="sum-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" focusable="false"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
         <div class="breakdown">
           <h3>上限まで寄付した場合の控除の内訳</h3>
           <div class="bd-row"><span>所得税</span><span class="bar"><i id="barIncome" style="background:var(--green);width:0%"></i></span><span class="num" id="amtIncome">—</span></div>
@@ -367,7 +380,7 @@ body.sheet-open{overflow:hidden}
           <tr id="rowEffLimit" hidden><th>実効上限額（住宅ローン控除後の所得割で計算）</th><td class="num" id="dEffLimit">—</td></tr>
         </table>
         </details>
-        <details class="more"><summary>計算式を見る</summary><div class="formula">上限額 ＝ <code>住民税所得割額 × 20％ ÷（90％ − 所得税率 × 1.021）＋ 2,000円</code><br>住民税（特例分）の天井「所得割額の20％」から逆算しています。1.021は復興特別所得税分です。所得割額は住宅ローン控除を引く前の金額を使います。所得税率は課税所得から判定する簡易法のため、税率の境界付近では実際の上限額とずれることがある既知の近似です。</div></details>
+        <details class="more"><summary><span class="sum-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" focusable="false"><path d="M18 5H8l6 7-6 7h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="sum-label">計算式を見る</span><span class="sum-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" focusable="false"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary><div class="formula">上限額 ＝ <code>住民税所得割額 × 20％ ÷（90％ − 所得税率 × 1.021）＋ 2,000円</code><br>住民税（特例分）の天井「所得割額の20％」から逆算しています。1.021は復興特別所得税分です。所得割額は住宅ローン控除を引く前の金額を使います。所得税率は課税所得から判定する簡易法のため、税率の境界付近では実際の上限額とずれることがある既知の近似です。</div></details>
       </div>
     </div>
   </section>
@@ -398,7 +411,7 @@ body.sheet-open{overflow:hidden}
     </div>
 
     <details class="add-details" id="addFormBox">
-      <summary><span class="plus" aria-hidden="true">＋</span>寄付を1件追加する</summary>
+      <summary><span class="plus sum-icon sum-icon--on-green" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" focusable="false"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="sum-label">寄付を1件追加する</span></summary>
         <div class="card add-card">
         <p>受領証明書や寄付サイトの履歴を見ながら入力してください。同じ自治体に複数回寄付した場合は、1件ずつ追加します。<span id="addYearNote">寄付日が未入力の場合は、選択中の対象年（2026年分）の寄付として集計します。</span></p>
         <form id="addForm" novalidate>
@@ -424,7 +437,7 @@ body.sheet-open{overflow:hidden}
     </details>
 
     <details class="ai-import-details" id="aiImportBox">
-      <summary>AIで寄付を取り込む（寄付完了メールをAIに読ませる）</summary>
+      <summary><span class="sum-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" focusable="false"><path d="M11 4l1.7 4.8L17.5 10.5l-4.8 1.7L11 17l-1.7-4.8L4.5 10.5l4.8-1.7L11 4Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 14.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9.9-2.6Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="sum-label">AIで寄付を取り込む（寄付完了メールをAIに読ませる）</span><span class="sum-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" focusable="false"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
     <div class="card ai-import-card">
       <p>普段使っているAI（ChatGPT・Claude・Geminiなど）に寄付完了メールをまとめさせて、まとめて取り込めます。メールやAIの出力をこのページがサーバーに送ることはありません。</p>
       <h3>方法1：メールに接続済みのAIを使う（おすすめ）</h3>
@@ -436,7 +449,7 @@ body.sheet-open{overflow:hidden}
       </ol>
       <div class="btn-row"><button type="button" class="add-btn" id="aiMailPromptCopyBtn">メール接続AI用プロンプトをコピー</button></div>
       <details class="ai-import-sub" id="aiPastePromptBox">
-        <summary>方法2：メール本文をAIに貼る場合</summary>
+        <summary><span class="sum-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" focusable="false"><rect x="3" y="5.5" width="18" height="13" rx="2" stroke="currentColor" stroke-width="2"/><path d="m4 7 8 6 8-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="sum-label">方法2：メール本文をAIに貼る場合</span><span class="sum-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" focusable="false"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
         <div class="ai-import-sub-body">
           <p>メールに接続していないAIでは、プロンプトに続けて寄付完了メール本文を貼ってください。</p>
           <ol>
@@ -464,7 +477,7 @@ body.sheet-open{overflow:hidden}
     </details>
 
     <details class="data-io-details" id="dataIoBox">
-      <summary>データの書き出し・読み込み</summary>
+      <summary><span class="sum-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" focusable="false"><path d="M7 4v13M4.2 7 7 4.2 9.8 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 20V7M14.2 17 17 19.8 19.8 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="sum-label">データの書き出し・読み込み</span><span class="sum-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" focusable="false"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
     <div class="card data-io-card">
       <p>入力内容をファイルに書き出して、別のブラウザ（例：iPhoneのブラウザ → Edge）へ移せます。書き出したファイルには年収や寄付の内容が含まれるので、他人と共有せず、大切に保管してください。ファイルや貼り付けた内容がサーバーに送られることはありません。</p>
       <div class="btn-row">
@@ -496,7 +509,7 @@ body.sheet-open{overflow:hidden}
     <div class="sec-head"><span class="step-no">3</span><h2 id="howto-title">申請する</h2></div>
     <p class="sec-sub">オンライン申請なら、マイナンバーカードでその場で完了します。窓口は寄付したサイトによって異なるので、チェックリストの「申請窓口」を確認してください。</p>
     <details class="more" id="howtoStepsBox">
-      <summary>申請に必要なものと申請したあとの手順を見る</summary>
+      <summary><span class="sum-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" focusable="false"><rect x="6" y="4" width="12" height="17" rx="2" stroke="currentColor" stroke-width="2"/><path d="m9 13 2 2 4-4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5 8h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="sum-label">申請に必要なものと申請したあとの手順を見る</span><span class="sum-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" focusable="false"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
     <div class="steps-grid">
       <div class="card steps-card">
         <h3>用意するもの</h3>
@@ -520,9 +533,9 @@ body.sheet-open{overflow:hidden}
     </details>
 
     <div class="faq">
-      <details><summary>上限を超えて寄付したらどうなりますか？</summary><p>寄付自体はできますが、超えた分は控除されず、自己負担が2,000円より増えます。このページでは、超過分を加えた自己負担の目安も表示します。</p></details>
-      <details><summary>同じ自治体に2回寄付した場合は？</summary><p>自治体数としては1つと数えますが、ワンストップ申請は寄付ごとに必要です。チェックリストにも1件ずつ追加してください。</p></details>
-      <details><summary>計算結果は正確ですか？</summary><p>給与所得のみを前提とした簡易計算です。副業・株式などの所得や細かい控除は反映していないため目安として使い、正確な金額は源泉徴収票と住民税決定通知書で確認してください。</p></details>
+      <details><summary><span class="sum-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" focusable="false"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M9.6 9.4A2.6 2.6 0 1 1 12 12.2V13.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 16.9v.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="sum-label">上限を超えて寄付したらどうなりますか？</span><span class="sum-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" focusable="false"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary><p>寄付自体はできますが、超えた分は控除されず、自己負担が2,000円より増えます。このページでは、超過分を加えた自己負担の目安も表示します。</p></details>
+      <details><summary><span class="sum-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" focusable="false"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M9.6 9.4A2.6 2.6 0 1 1 12 12.2V13.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 16.9v.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="sum-label">同じ自治体に2回寄付した場合は？</span><span class="sum-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" focusable="false"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary><p>自治体数としては1つと数えますが、ワンストップ申請は寄付ごとに必要です。チェックリストにも1件ずつ追加してください。</p></details>
+      <details><summary><span class="sum-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" focusable="false"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M9.6 9.4A2.6 2.6 0 1 1 12 12.2V13.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 16.9v.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="sum-label">計算結果は正確ですか？</span><span class="sum-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" focusable="false"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary><p>給与所得のみを前提とした簡易計算です。副業・株式などの所得や細かい控除は反映していないため目安として使い、正確な金額は源泉徴収票と住民税決定通知書で確認してください。</p></details>
     </div>
   </section>
 
@@ -582,7 +595,7 @@ body.sheet-open{overflow:hidden}
         </div>
 
         <details class="advanced" id="advancedBox">
-          <summary>詳細設定（社会保険料・住宅ローンなど）<span aria-hidden="true">＋</span></summary>
+          <summary><span class="sum-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" focusable="false"><path d="M4 7h9M17.5 7H20M4 17h3.5M12 17h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="15" cy="7" r="2.2" stroke="currentColor" stroke-width="2"/><circle cx="9.5" cy="17" r="2.2" stroke="currentColor" stroke-width="2"/></svg></span><span class="sum-label">詳細設定（社会保険料・住宅ローンなど）</span><span class="sum-plus" aria-hidden="true">＋</span></summary>
           <div class="adv-grid">
             <div class="mini-field">
               <label for="socialNum">社会保険料控除</label>
