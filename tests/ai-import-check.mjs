@@ -334,6 +334,47 @@ check("paste method is collapsed", html.includes('<details class="ai-import-sub"
 check("mail prompt uses selected year", html.includes("aiMailConnectedPrompt(selectedYear)"));
 check("paste textarea labelled", /<label for="aiImportText">/.test(html));
 check("preview area exists", html.includes('id="aiPreview"') && html.includes('id="aiPreviewRows"'));
+
+// --- 結果フィードバックとスクロール ---
+check(
+  "result message sits directly above preview",
+  html.indexOf('id="aiImportMsg"') !== -1 &&
+    html.indexOf('id="aiImportMsg"') < html.indexOf('id="aiPreview"'),
+);
+check("parse success message with count", html.includes('取り込みました："+aiPreviewItems.length+"件を読み取りました。内容を確認して追加してください。'));
+check("parse success toast with count", html.includes('showToast(aiPreviewItems.length+"件を取り込みました",false)'));
+check("parse empty failure message", html.includes("取り込みに失敗しました。AIの出力を貼り付けてください。"));
+check("parse invalid JSON failure message", html.includes("取り込みに失敗しました。JSONが読み取れませんでした。"));
+check("parse no donations failure message", html.includes("取り込みに失敗しました。取り込める寄付が見つかりませんでした。"));
+check("parse failure toast", html.includes('showToast("取り込みに失敗しました",true)'));
+check("confirm success message with count", html.includes('追加しました："+chosen.length+"件の寄付を追加しました。'));
+check("confirm success toast with count", html.includes('showToast(chosen.length+"件の寄付を追加しました",false)'));
+check("confirm no-selection failure message", html.includes("追加に失敗しました。追加する寄付にチェックを入れてください。"));
+check("confirm ambiguous failure message", html.includes("追加に失敗しました。同じ名前の自治体が複数ある寄付は、候補から自治体を選んでください。"));
+check("confirm failure toast", html.includes('showToast("追加に失敗しました",true)'));
+check("result message success styling", html.includes(".ai-import-msg.ok{color:var(--green)}") && html.includes('msg.classList.toggle("ok",!!text&&!isErr)'));
+check(
+  "smooth scroll helper exists",
+  html.includes("function scrollToAiImportResult(el)") &&
+    html.includes('el.scrollIntoView({behavior:reduced?"auto":"smooth",block:"start"})'),
+);
+check(
+  "scroll respects reduced motion",
+  html.includes('window.matchMedia("(prefers-reduced-motion: reduce)")'),
+);
+check(
+  "parse result scrolls to message above preview",
+  html.includes('scrollToAiImportResult($("aiImportMsg"))') &&
+    html.includes("showAiImportResult(msg,false)"),
+);
+check(
+  "confirm success scrolls to donation list",
+  html.includes('scrollToAiImportResult($("donationList"))'),
+);
+check(
+  "scroll targets clear fixed mobile bar",
+  html.includes("#aiImportMsg,#aiPreview,#donationList{scroll-margin-top:16px;scroll-margin-bottom:calc(96px + env(safe-area-inset-bottom, 0px))}"),
+);
 check("no mail-import prototype UI", !/mail-import|メールインポート/.test(html));
 
 if (failures) {

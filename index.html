@@ -278,7 +278,10 @@ body.sheet-open{overflow:hidden}
 .ai-row select{max-width:100%;font-size:13px;padding:6px 8px;border:1.5px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);margin-top:4px}
 .ai-row .ai-portal-label{font-size:12px;font-weight:700;color:var(--ink-2);margin-top:6px}
 .ai-import-msg{font-size:13px;font-weight:700;margin-top:8px;min-height:1.2em;color:var(--ink-2)}
+.ai-import-msg.ok{color:var(--green)}
 .ai-import-msg.err{color:var(--red)}
+/* Keep AI import results and the donation list clear of the fixed mobile bar when scrolled to */
+#aiImportMsg,#aiPreview,#donationList{scroll-margin-top:16px;scroll-margin-bottom:calc(96px + env(safe-area-inset-bottom, 0px))}
 /* Import/export (collapsed details, lives below the donation section) */
 .data-io-details{margin-top:12px}
 .data-io-details summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--ink-2)}
@@ -447,6 +450,7 @@ body.sheet-open{overflow:hidden}
       <p><label for="aiImportText">AIの出力を貼り付ける</label>
       <textarea id="aiImportText" rows="5" placeholder="AIが出力したJSONをここに貼り付けてください（前後に説明文やコードブロックがあっても大丈夫です）"></textarea></p>
       <div class="btn-row"><button type="button" class="add-btn" id="aiImportParseBtn">内容を確認する</button></div>
+      <p class="ai-import-msg" id="aiImportMsg" role="status" aria-live="polite"></p>
       <div class="ai-preview" id="aiPreview" hidden>
         <h3 id="aiPreviewTitle">取り込む内容の確認</h3>
         <p class="ai-preview-note">追加する寄付にチェックを入れてください。すでに登録済みの可能性がある寄付は、最初からチェックを外しています。申請窓口は、自治体と寄付サイトから確認済みデータで一意に決まる場合だけ自動設定します。候補が複数ある場合は推測せず表示するので、自治体からの案内で確認して選んでください。</p>
@@ -456,7 +460,6 @@ body.sheet-open{overflow:hidden}
           <button type="button" class="add-btn" id="aiImportCancelBtn">やめる</button>
         </div>
       </div>
-      <p class="ai-import-msg" id="aiImportMsg" role="status" aria-live="polite"></p>
     </div>
     </details>
 
@@ -1382,6 +1385,19 @@ function setAiImportMsg(text,isErr){
   var msg=$("aiImportMsg");
   msg.textContent=text;
   msg.classList.toggle("err",!!isErr);
+  msg.classList.toggle("ok",!!text&&!isErr);
+}
+/* Bring an AI import result into view. The message sits directly above the
+   preview, so scrolling to it shows both the outcome and the result rows.
+   scroll-margin in CSS keeps the target clear of the fixed mobile bar. */
+function scrollToAiImportResult(el){
+  if(!el||!el.scrollIntoView)return;
+  var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({behavior:reduced?"auto":"smooth",block:"start"});
+}
+function showAiImportResult(text,isErr){
+  setAiImportMsg(text,isErr);
+  scrollToAiImportResult($("aiImportMsg"));
 }
 function copyAiPrompt(text,doneMsg){
   function done(){showToast("プロンプトをコピーしました",false);setAiImportMsg(doneMsg,false);}
@@ -1533,18 +1549,24 @@ function renderAiPreview(){
 }
 $("aiImportParseBtn").addEventListener("click",function(){
   var text=$("aiImportText").value.trim();
-  if(!text){setAiImportMsg("AIの出力を貼り付けてください。",true);return;}
+  if(!text){
+    showToast("取り込みに失敗しました",true);
+    showAiImportResult("取り込みに失敗しました。AIの出力を貼り付けてください。",true);
+    return;
+  }
   var parsed=extractAiJson(text);
   if(parsed==null){
     $("aiPreview").hidden=true;aiPreviewItems=[];
-    setAiImportMsg("JSONが見つかりませんでした。AIの出力（JSON）をそのまま貼り付けてください。",true);
+    showToast("取り込みに失敗しました",true);
+    showAiImportResult("取り込みに失敗しました。JSONが読み取れませんでした。AIの出力（JSON）をそのまま貼り付けてください。",true);
     return;
   }
   var list=Array.isArray(parsed)?parsed:(Array.isArray(parsed.donations)?parsed.donations:[parsed]);
   list=list.filter(function(v){return v&&typeof v==="object"});
   if(!list.length){
     $("aiPreview").hidden=true;aiPreviewItems=[];
-    setAiImportMsg("取り込める寄付が見つかりませんでした。",true);
+    showToast("取り込みに失敗しました",true);
+    showAiImportResult("取り込みに失敗しました。取り込める寄付が見つかりませんでした。AIの出力に寄付情報が含まれているか確認してください。",true);
     return;
   }
   var seen=[];
@@ -1563,12 +1585,13 @@ $("aiImportParseBtn").addEventListener("click",function(){
   var dup=aiPreviewItems.filter(function(it){return it.duplicate}).length;
   var autoPortal=aiPreviewItems.filter(function(it){return it.portalLookup&&it.portalLookup.status==="auto"}).length;
   var multiPortal=aiPreviewItems.filter(function(it){return it.portalLookup&&it.portalLookup.status==="multiple"}).length;
-  var msg=aiPreviewItems.length+"件を読み取りました。内容を確認して追加してください。";
+  var msg="取り込みました："+aiPreviewItems.length+"件を読み取りました。内容を確認して追加してください。";
   if(autoPortal)msg+=" 申請先を自動設定した寄付が"+autoPortal+"件あります。";
   if(multiPortal)msg+=" 申請先の候補が複数ある寄付が"+multiPortal+"件あります。案内で確認して選んでください。";
   if(dup)msg+=" 登録済みの可能性がある"+dup+"件はチェックを外しています。";
   if(ng)msg+=" 取り込めない"+ng+"件は理由を表示しています。";
-  setAiImportMsg(msg,false);
+  showToast(aiPreviewItems.length+"件を取り込みました",false);
+  showAiImportResult(msg,false);
 });
 $("aiImportCancelBtn").addEventListener("click",function(){
   $("aiPreview").hidden=true;aiPreviewItems=[];
@@ -1576,11 +1599,21 @@ $("aiImportCancelBtn").addEventListener("click",function(){
 });
 $("aiImportConfirmBtn").addEventListener("click",function(){
   var chosen=aiPreviewItems.filter(function(it){return it.checkbox&&it.checkbox.checked});
-  if(!chosen.length){setAiImportMsg("追加する寄付にチェックを入れてください。",true);return;}
+  if(!chosen.length){
+    showToast("追加に失敗しました",true);
+    showAiImportResult("追加に失敗しました。追加する寄付にチェックを入れてください。",true);
+    return;
+  }
   for(var i=0;i<chosen.length;i++){
     if(chosen[i].match.status==="ambiguous"&&!chosen[i].chosenDisplay){
-      setAiImportMsg("同じ名前の自治体が複数ある寄付は、候補から自治体を選んでください。",true);
-      if(chosen[i].candidateSelect)chosen[i].candidateSelect.focus();
+      showToast("追加に失敗しました",true);
+      setAiImportMsg("追加に失敗しました。同じ名前の自治体が複数ある寄付は、候補から自治体を選んでください。",true);
+      if(chosen[i].candidateSelect){
+        scrollToAiImportResult(chosen[i].candidateSelect);
+        chosen[i].candidateSelect.focus({preventScroll:true});
+      }else{
+        scrollToAiImportResult($("aiImportMsg"));
+      }
       return;
     }
   }
@@ -1599,8 +1632,8 @@ $("aiImportConfirmBtn").addEventListener("click",function(){
   renderDonations();
   showToast(chosen.length+"件の寄付を追加しました",false);
   var unsetPortal=chosen.filter(function(it){return !(it.portalSelect&&it.portalSelect.value)}).length;
-  setAiImportMsg(chosen.length+"件の寄付を追加しました。"+(skipped?" 追加しなかった寄付が"+skipped+"件あります。":"")+(unsetPortal?" 申請窓口が未設定の寄付が"+unsetPortal+"件あります。自治体からの案内で確認してください。":" 申請窓口はすべて設定済みです。"),false);
-  document.querySelector(".progress-card").scrollIntoView({behavior:"smooth",block:"nearest"});
+  setAiImportMsg("追加しました："+chosen.length+"件の寄付を追加しました。"+(skipped?" 追加しなかった寄付が"+skipped+"件あります。":"")+(unsetPortal?" 申請窓口が未設定の寄付が"+unsetPortal+"件あります。自治体からの案内で確認してください。":" 申請窓口はすべて設定済みです。"),false);
+  scrollToAiImportResult($("donationList"));
 });
 
 /* Settings bottom sheet: income/family/dependents/advanced live here now.
