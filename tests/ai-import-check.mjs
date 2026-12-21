@@ -1,6 +1,8 @@
 // AI経由インポートのテスト — 依存パッケージなし
 // index.html から extractAiJson / normalizeAiDonation / matchMunicipality /
-// isDuplicateDonation の本物のコードを抜き出して実行する。
+// isDuplicateDonation と、ワンストップ申請先の確認済みデータ・判定
+// （ONESTOP_PORTALS / normalizeDonationSite / lookupOneStopPortal）の
+// 本物のコードを抜き出して実行する。
 // 使い方: node tests/ai-import-check.mjs
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -216,6 +218,108 @@ for (const [label, prompt] of [["mail", mailPrompt], ["paste", pastePrompt]]) {
     check(`${label} prompt includes ${field}`, prompt.includes(`- ${field}:`));
   }
 }
+
+// --- ワンストップ申請先の自動設定（確認済みデータのみ） ---
+const portalStart = html.indexOf("var ONESTOP_PORTALS=");
+const portalEnd = html.indexOf("var fPref=", portalStart);
+if (portalStart === -1 || portalEnd === -1) throw new Error("one-stop portal block not found");
+const portalApi = vm.runInContext(
+  html.slice(portalStart, portalEnd) +
+    "\n({ ONESTOP_PORTALS, normalizeDonationSite, lookupOneStopPortal });",
+  vm.createContext({}),
+);
+const { ONESTOP_PORTALS, normalizeDonationSite, lookupOneStopPortal } = portalApi;
+check("verified portal entries embedded: 11", ONESTOP_PORTALS.length === 11);
+check(
+  "verified portal municipalities embedded: 7",
+  new Set(ONESTOP_PORTALS.map((e) => e.city_code)).size === 7,
+);
+check(
+  "every portal entry keeps source and checked date",
+  ONESTOP_PORTALS.every((e) => e.source_url && e.checked_at && e.candidates.length >= 1),
+);
+check(
+  "portal data source noted in code",
+  html.includes("furusato-onestop-api/data/onestop.json") && html.includes("unverified pending candidates are intentionally not included"),
+);
+
+// 寄付サイト名の正規化：確実なものだけ
+check("site normalize rakuten", normalizeDonationSite("楽天ふるさと納税") === "rakuten");
+check("site normalize rakuten key", normalizeDonationSite("rakuten") === "rakuten");
+check("site normalize satofull", normalizeDonationSite("さとふる") === "satofull");
+check("site normalize yahoo", normalizeDonationSite("Yahoo!ふるさと納税") === "yahoo");
+check("site normalize yahoo fullwidth", normalizeDonationSite("Yahoo！ふるさと納税") === "yahoo");
+check("site normalize mymegaphone", normalizeDonationSite("マイメガホン") === "mymegaphone");
+check("site normalize null", normalizeDonationSite(null) === null);
+check("site normalize empty", normalizeDonationSite("") === null);
+check("site normalize bare rakuten not guessed", normalizeDonationSite("楽天") === null);
+check("site normalize rakuten market not guessed", normalizeDonationSite("楽天市場") === null);
+check("site normalize portal name is not a site", normalizeDonationSite("ふるまど") === null);
+
+// 一意に決まる組み合わせは自動設定
+for (const [display, site, portal] of [
+  ["熊本県 玉東町", "楽天ふるさと納税", "自治体マイページ"],
+  ["熊本県 球磨村", "楽天ふるさと納税", "自治体マイページ"],
+  ["北海道 えりも町", "楽天ふるさと納税", "ふるまど"],
+  ["北海道 大樹町", "楽天ふるさと納税", "ふるさとPASS"],
+  ["島根県 浜田市", "楽天ふるさと納税", "ふるまど"],
+  ["静岡県 磐田市", "楽天ふるさと納税", "ふるさとPASS"],
+  ["静岡県 磐田市", "さとふる", "さとふるアプリdeワンストップ申請"],
+  ["静岡県 磐田市", "マイメガホン", "自治体マイページ"],
+  ["群馬県 太田市", "さとふる", "さとふるアプリdeワンストップ申請"],
+  ["群馬県 太田市", "Yahoo!ふるさと納税", "Yahoo!ショッピングアプリでワンストップ電子申請"],
+]) {
+  const r = lookupOneStopPortal(display, site);
+  check(`portal auto: ${display} x ${site}`, r.status === "auto" && r.portal === portal, JSON.stringify(r));
+}
+check(
+  "portal auto keeps checked date",
+  lookupOneStopPortal("熊本県 球磨村", "楽天ふるさと納税").checkedAt === "2026-12-13",
+);
+
+// 候補が複数ある場合は推測しない
+{
+  const r = lookupOneStopPortal("群馬県 太田市", "楽天ふるさと納税");
+  check(
+    "portal multiple candidates not guessed",
+    r.status === "multiple" && r.portal === "" &&
+      eq(r.candidates, ["自治体マイページ", "ふるさとPASS"]),
+    JSON.stringify(r),
+  );
+}
+
+// データに無い組み合わせ・site不明は自動設定しない
+check(
+  "portal unknown municipality",
+  eq(lookupOneStopPortal("福岡県 福岡市", "楽天ふるさと納税"),
+    { status: "unknown", portal: "", candidates: [], reason: "no-data" }),
+);
+check(
+  "portal unknown site combination",
+  lookupOneStopPortal("静岡県 磐田市", "Yahoo!ふるさと納税").reason === "no-data",
+);
+check(
+  "portal site null not guessed",
+  lookupOneStopPortal("熊本県 球磨村", null).reason === "site-unknown",
+);
+check(
+  "portal site variant not guessed",
+  lookupOneStopPortal("熊本県 球磨村", "楽天").reason === "site-unknown",
+);
+check(
+  "portal municipality unresolved",
+  lookupOneStopPortal("", "楽天ふるさと納税").reason === "municipality-unknown",
+);
+
+// 候補の窓口はすべて申請窓口プルダウンの選択肢にある（保存形式 portal に入る）
+for (const e of ONESTOP_PORTALS) {
+  for (const c of e.candidates) {
+    check(`portal option exists: ${c}`, html.includes(`<option value="${c}">`));
+  }
+}
+check("preview auto portal message exists", html.includes("申請先を自動設定しました"));
+check("preview multiple portal message exists", html.includes("申請先の候補が複数あります"));
+check("manual form donation site select exists", html.includes('id="fDonationSite"') && html.includes('for="fDonationSite"'));
 
 // --- UI の静的チェック ---
 check("AI import details section exists", html.includes('id="aiImportBox"'));
