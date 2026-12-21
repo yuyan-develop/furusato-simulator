@@ -1,0 +1,205 @@
+// AI経由インポートのテスト — 依存パッケージなし
+// index.html から extractAiJson / normalizeAiDonation / matchMunicipality /
+// isDuplicateDonation の本物のコードを抜き出して実行する。
+// 使い方: node tests/ai-import-check.mjs
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import vm from "node:vm";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const html = readFileSync(join(root, "index.html"), "utf8");
+
+let failures = 0;
+function check(name, ok, detail = "") {
+  if (!ok) failures++;
+  console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` (${detail})` : ""}`);
+}
+function eq(a, b) {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+// --- index.html から純粋関数ブロックを抜き出す ---
+// extractAiJson から isDuplicateDonation までは連続して置いてある。
+// 正規表現リテラル内の中括弧があるため、中括弧の対応では切り出さない。
+const blockStart = html.indexOf("function extractAiJson(");
+const blockEnd = html.indexOf("var aiPreviewItems=", blockStart);
+if (blockStart === -1 || blockEnd === -1) throw new Error("AI import function block not found");
+const ctx = vm.createContext({ JSON, Date, Math, String, Array, Object, isFinite, parseFloat });
+const api = vm.runInContext(
+  html.slice(blockStart, blockEnd) +
+    "\n({ extractAiJson, normalizeAiDonation, matchMunicipality, isDuplicateDonation });",
+  ctx,
+);
+const { extractAiJson, normalizeAiDonation, matchMunicipality, isDuplicateDonation } = api;
+
+// --- 自治体データ（本物）を抜き出す ---
+const muniStart = html.indexOf("var MUNICIPALITIES=");
+const muniEnd = html.indexOf("};", muniStart);
+const MUNICIPALITIES = vm.runInContext(
+  "(" + html.slice(muniStart + "var MUNICIPALITIES=".length, muniEnd + 1) + ")",
+  vm.createContext({}),
+);
+check("municipality data extracted", Object.keys(MUNICIPALITIES).length === 47);
+
+// --- extractAiJson: 配列そのまま ---
+const sample = [
+  { municipality: "熊本県球磨村", date: "2026-09-05", amount: 15500, site: "楽天ふるさと納税", gift: "シカ肉" },
+  { municipality: "北海道大樹町", date: "2026-12-05", amount: 10000, site: null, gift: "アイスセット" },
+];
+check("plain JSON array", eq(extractAiJson(JSON.stringify(sample)), sample));
+
+// --- extractAiJson: コードブロック付き ---
+const fenced = "```json\n" + JSON.stringify(sample, null, 2) + "\n```";
+check("code-fenced JSON", eq(extractAiJson(fenced), sample));
+
+// --- extractAiJson: 前後に説明文あり ---
+const withProse =
+  "メールから抽出しました。結果は以下のとおりです。\n" +
+  JSON.stringify(sample) +
+  "\n以上、2件です。他に必要な情報があれば教えてください。";
+check("JSON with prose before/after", eq(extractAiJson(withProse), sample));
+
+// --- extractAiJson: 単一オブジェクト ---
+const single = { municipality: "島根県浜田市", date: "2026-12-05", amount: 12000, site: "ふるまど", gift: null };
+check("single object", eq(extractAiJson(JSON.stringify(single)), single));
+check("single object in prose", eq(extractAiJson("こちらです: " + JSON.stringify(single)), single));
+
+// --- extractAiJson: 末尾カンマ ---
+check(
+  "trailing commas tolerated",
+  eq(extractAiJson('[{"municipality":"熊本県球磨村","amount":15500,},]'), [
+    { municipality: "熊本県球磨村", amount: 15500 },
+  ]),
+);
+
+// --- extractAiJson: 説明文中の無関係なJSONより寄付JSONを優先 ---
+const mixed = '形式は {"key": "value"} です。\n' + JSON.stringify(sample);
+check("donation JSON wins over unrelated JSON", eq(extractAiJson(mixed), sample));
+
+// --- extractAiJson: 壊れたJSON・JSONなし ---
+check("broken JSON returns null", extractAiJson('[{"municipality":"熊本県球磨村","amount":]') === null);
+check("no JSON returns null", extractAiJson("寄付は2件ありました。") === null);
+check("empty text returns null", extractAiJson("") === null);
+check("unrelated JSON only returns null", extractAiJson('{"key":"value"}') === null);
+
+// --- normalizeAiDonation ---
+check(
+  "normalize full item",
+  eq(normalizeAiDonation(sample[0]), {
+    municipality: "熊本県球磨村",
+    date: "2026-09-05",
+    amount: 15500,
+    site: "楽天ふるさと納税",
+    gift: "シカ肉",
+    problems: [],
+  }),
+);
+check(
+  "normalize string amount with comma/yen",
+  normalizeAiDonation({ municipality: "熊本県球磨村", amount: "15,500円" }).amount === 15500,
+);
+check(
+  "normalize slash date",
+  normalizeAiDonation({ municipality: "x", amount: 1000, date: "2026/9/5" }).date === "2026-09-05",
+);
+check(
+  "normalize Japanese date",
+  normalizeAiDonation({ municipality: "x", amount: 1000, date: "2026年9月5日" }).date === "2026-09-05",
+);
+check(
+  "missing date is empty, not a problem",
+  eq(normalizeAiDonation({ municipality: "x", amount: 1000, date: null }), {
+    municipality: "x",
+    date: "",
+    amount: 1000,
+    site: null,
+    gift: null,
+    problems: [],
+  }),
+);
+check(
+  "invalid date flagged",
+  normalizeAiDonation({ municipality: "x", amount: 1000, date: "2026-13-40" }).problems.includes("date"),
+);
+check(
+  "missing amount flagged",
+  normalizeAiDonation({ municipality: "x", amount: null }).problems.includes("amount"),
+);
+check(
+  "missing municipality flagged",
+  normalizeAiDonation({ amount: 1000 }).problems.includes("municipality"),
+);
+
+// --- matchMunicipality ---
+check(
+  "match pref+name",
+  eq(matchMunicipality("熊本県球磨村", MUNICIPALITIES), {
+    status: "matched",
+    pref: "熊本県",
+    name: "球磨村",
+    display: "熊本県 球磨村",
+  }),
+);
+check("match pref+space+name", matchMunicipality("熊本県 球磨村", MUNICIPALITIES).display === "熊本県 球磨村");
+check("match short pref", matchMunicipality("熊本球磨村", MUNICIPALITIES).display === "熊本県 球磨村");
+check("match unique name only", matchMunicipality("球磨村", MUNICIPALITIES).display === "熊本県 球磨村");
+check("match with ward suffix", matchMunicipality("神奈川県横浜市港北区", MUNICIPALITIES).display === "神奈川県 横浜市");
+check("match town hall suffix stripped", matchMunicipality("熊本県球磨村役場", MUNICIPALITIES).display === "熊本県 球磨村");
+{
+  const amb = matchMunicipality("府中市", MUNICIPALITIES);
+  check(
+    "same-name municipality is ambiguous",
+    amb.status === "ambiguous" &&
+      amb.candidates.map((c) => c.display).sort().join(",") === "広島県 府中市,東京都 府中市",
+    JSON.stringify(amb),
+  );
+}
+check("match ambiguous resolved by pref", matchMunicipality("東京都府中市", MUNICIPALITIES).display === "東京都 府中市");
+check("unmatched name", matchMunicipality("存在しない市", MUNICIPALITIES).status === "unmatched");
+check("empty name unmatched", matchMunicipality("", MUNICIPALITIES).status === "unmatched");
+
+// --- isDuplicateDonation ---
+const existing = [
+  { name: "熊本県 球磨村", amount: 15500, date: "2026-09-05" },
+  { name: "北海道 大樹町", amount: 10000, date: "" },
+];
+check(
+  "duplicate: same name/amount/date",
+  isDuplicateDonation({ name: "熊本県 球磨村", amount: 15500, date: "2026-09-05" }, existing),
+);
+check(
+  "not duplicate: different date",
+  !isDuplicateDonation({ name: "熊本県 球磨村", amount: 15500, date: "2026-12-05" }, existing),
+);
+check(
+  "not duplicate: different amount",
+  !isDuplicateDonation({ name: "熊本県 球磨村", amount: 10000, date: "2026-09-05" }, existing),
+);
+check(
+  "possible duplicate: candidate date missing",
+  isDuplicateDonation({ name: "熊本県 球磨村", amount: 15500, date: "" }, existing),
+);
+check(
+  "possible duplicate: existing date missing",
+  isDuplicateDonation({ name: "北海道 大樹町", amount: 10000, date: "2026-12-05" }, existing),
+);
+
+// --- UI / プロンプトの静的チェック ---
+check("AI import details section exists", html.includes('id="aiImportBox"'));
+check("prompt copy button exists", html.includes('id="aiPromptCopyBtn"'));
+check("paste textarea labelled", /<label for="aiImportText">/.test(html));
+check("preview area exists", html.includes('id="aiPreview"') && html.includes('id="aiPreviewRows"'));
+check("prompt asks JSON array only", html.includes("出力はJSON配列のみ"));
+check("prompt forbids guessing", html.includes("推測せずnull"));
+check("prompt forbids municipality codes", html.includes("自治体コードは出力しない"));
+for (const field of ["municipality", "date", "amount", "site", "gift"]) {
+  check(`prompt includes ${field}`, html.includes(`- ${field}:`));
+}
+check("no mail-import prototype UI", !/mail-import|メールインポート/.test(html));
+
+if (failures) {
+  console.error(`\n${failures} AI import check(s) failed`);
+  process.exit(1);
+}
+console.log("\nAll AI import checks passed");

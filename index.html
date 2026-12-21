@@ -246,6 +246,32 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;padding
 .sheet-foot{margin-top:14px}
 .sheet-foot .add-btn{margin-top:0}
 body.sheet-open{overflow:hidden}
+/* AI-assisted import (collapsed details, below the add form) */
+.ai-import-details{margin-top:12px}
+.ai-import-details summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--ink-2)}
+.ai-import-card{margin-top:10px;padding:16px 18px}
+.ai-import-card p{font-size:13.5px;color:var(--ink-2);line-height:1.7;margin-bottom:10px}
+.ai-import-card ol{margin:0 0 12px;padding-left:22px;font-size:13.5px;color:var(--ink-2);line-height:1.8}
+.ai-import-card label{display:block;font-weight:800;font-size:13.5px;color:var(--ink);margin-bottom:4px}
+.ai-import-card textarea{width:100%;box-sizing:border-box;font-family:inherit;font-size:13px;line-height:1.5;padding:10px;border:1.5px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);color:var(--ink)}
+.ai-import-card .btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.ai-import-card .btn-row .add-btn{margin-top:0}
+.ai-preview{border:1.5px solid var(--line);border-radius:var(--radius-sm);padding:12px 14px;margin-top:12px}
+.ai-preview h3{font-size:15px;font-weight:900;margin-bottom:6px}
+.ai-preview-note{font-size:12.5px;color:var(--ink-2);line-height:1.6;margin-bottom:8px}
+.ai-row{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px dashed var(--line)}
+.ai-row:last-of-type{border-bottom:none}
+.ai-row input[type="checkbox"]{width:20px;height:20px;flex:none;margin-top:2px}
+.ai-row-main{flex:1;min-width:0;font-size:13.5px;line-height:1.6}
+.ai-row-name{font-weight:900}
+.ai-row-meta{color:var(--ink-2);font-size:12.5px}
+.ai-badge{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:1px}
+.ai-badge.warn{background:var(--red-soft);color:var(--red)}
+.ai-badge.err{background:var(--red);color:#fff}
+.ai-row select{max-width:100%;font-size:13px;padding:6px 8px;border:1.5px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);margin-top:4px}
+.ai-row .ai-portal-label{font-size:12px;font-weight:700;color:var(--ink-2);margin-top:6px}
+.ai-import-msg{font-size:13px;font-weight:700;margin-top:8px;min-height:1.2em;color:var(--ink-2)}
+.ai-import-msg.err{color:var(--red)}
 /* Import/export (collapsed details, lives below the donation section) */
 .data-io-details{margin-top:12px}
 .data-io-details summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--ink-2)}
@@ -384,6 +410,32 @@ body.sheet-open{overflow:hidden}
           <button class="add-btn" type="submit">＋ この寄付を追加する</button>
         </form>
         </div>
+    </details>
+
+    <details class="ai-import-details" id="aiImportBox">
+      <summary>AIで寄付を取り込む（寄付完了メールをAIに読ませる）</summary>
+    <div class="card ai-import-card">
+      <p>寄付完了メールを、普段使っているAI（ChatGPT・Claude・Geminiなど）に読ませて、まとめて取り込めます。メールやAIの出力をこのページがサーバーに送ることはありません。</p>
+      <ol>
+        <li>下のボタンで、AIに貼るプロンプトをコピーする</li>
+        <li>AIにプロンプトを貼り、続けて寄付完了メール（複数件まとめてでも可）を貼って送信する</li>
+        <li>AIが出力したJSONをコピーして、下の欄に貼り付ける</li>
+      </ol>
+      <div class="btn-row"><button type="button" class="add-btn" id="aiPromptCopyBtn">AIに貼るプロンプトをコピー</button></div>
+      <p><label for="aiImportText">AIの出力を貼り付ける</label>
+      <textarea id="aiImportText" rows="5" placeholder="AIが出力したJSONをここに貼り付けてください（前後に説明文やコードブロックがあっても大丈夫です）"></textarea></p>
+      <div class="btn-row"><button type="button" class="add-btn" id="aiImportParseBtn">内容を確認する</button></div>
+      <div class="ai-preview" id="aiPreview" hidden>
+        <h3 id="aiPreviewTitle">取り込む内容の確認</h3>
+        <p class="ai-preview-note">追加する寄付にチェックを入れてください。すでに登録済みの可能性がある寄付は、最初からチェックを外しています。申請窓口は、自治体からの案内で確認して選んでください（後からでも選べます）。</p>
+        <div id="aiPreviewRows"></div>
+        <div class="btn-row" style="margin-top:12px">
+          <button type="button" class="add-btn" id="aiImportConfirmBtn">選択した寄付を追加する</button>
+          <button type="button" class="add-btn" id="aiImportCancelBtn">やめる</button>
+        </div>
+      </div>
+      <p class="ai-import-msg" id="aiImportMsg" role="status" aria-live="polite"></p>
+    </div>
     </details>
 
     <details class="data-io-details" id="dataIoBox">
@@ -1036,6 +1088,337 @@ $("importTextBtn").addEventListener("click",function(){
   var t=$("importText").value.trim();
   if(!t){setDataIoMsg("貼り付ける内容が空です。書き出したJSONを貼り付けてください。",true);return;}
   applyImport(t);
+});
+
+/* AI-assisted import: the user lets their own AI (ChatGPT/Claude/Gemini...)
+   read donation-completion emails and pastes the AI's JSON output here.
+   Everything is parsed locally; nothing is sent to a server. */
+var AI_IMPORT_PROMPT=[
+"あなたは、ふるさと納税の寄付完了メールから寄付情報を抽出するアシスタントです。",
+"このあと貼り付けるメール本文（複数件の場合あり）から、寄付1件ごとに次の項目を抽出してください。",
+"",
+"- municipality: 自治体名（都道府県名を含める。例「熊本県球磨村」）",
+"- date: 寄付日（YYYY-MM-DD形式）",
+"- amount: 寄付金額（円、数値のみ。カンマや「円」は付けない）",
+"- site: 寄付したサイト名（例「楽天ふるさと納税」「さとふる」。不明ならnull）",
+"- gift: 返礼品名（不明ならnull）",
+"",
+"ルール:",
+"- 出力はJSON配列のみ。説明文・前置き・コードブロックは付けない",
+"- 1件だけでも配列にする",
+"- メールに書かれていない項目は推測せずnullにする",
+"- 自治体コードは出力しない",
+"- 金額は寄付金額であり、ポイント利用や割引後の支払額ではない",
+"",
+"出力例:",
+'[{"municipality":"熊本県球磨村","date":"2026-09-05","amount":15500,"site":"楽天ふるさと納税","gift":"シカ肉"}]',
+"",
+"では、次に貼るメール本文を処理してください。"
+].join("\n");
+
+/* Extract a JSON value from pasted AI output. Tolerates code fences and
+   explanatory text before/after the JSON. When several JSON-looking
+   fragments parse, the one that looks most like donation data wins.
+   Returns the parsed value, or null when nothing parses. */
+function extractAiJson(text){
+  if(!text||typeof text!=="string")return null;
+  function balancedFrom(start){
+    var depth=0,inStr=false,esc=false;
+    for(var i=start;i<text.length;i++){
+      var c=text.charAt(i);
+      if(inStr){
+        if(esc)esc=false;
+        else if(c==="\\")esc=true;
+        else if(c==='"')inStr=false;
+        continue;
+      }
+      if(c==='"')inStr=true;
+      else if(c==="["||c==="{")depth++;
+      else if(c==="]"||c==="}"){
+        depth--;
+        if(depth===0)return text.slice(start,i+1);
+        if(depth<0)return null;
+      }
+    }
+    return null;
+  }
+  function tryParse(s){
+    try{return JSON.parse(s)}catch(e){}
+    /* AI output sometimes has trailing commas; retry without them */
+    try{return JSON.parse(s.replace(/,\s*([}\]])/g,"$1"))}catch(e){}
+    return undefined;
+  }
+  function donationLike(v){
+    return !!(v&&typeof v==="object"&&!Array.isArray(v)&&
+      (typeof v.municipality==="string"||typeof v.name==="string"||typeof v["自治体名"]==="string"||
+       (v.amount!=null&&v.date!=null)));
+  }
+  function score(v){
+    if(Array.isArray(v))return v.filter(donationLike).length*10;
+    if(v&&typeof v==="object"){
+      if(Array.isArray(v.donations))return v.donations.filter(donationLike).length*10;
+      return donationLike(v)?10:0;
+    }
+    return 0;
+  }
+  var best=null,bestScore=0,bestLen=-1;
+  for(var i=0;i<text.length;i++){
+    var ch=text.charAt(i);
+    if(ch!=="["&&ch!=="{")continue;
+    var frag=balancedFrom(i);
+    if(!frag)continue;
+    var parsed=tryParse(frag);
+    if(parsed===undefined)continue;
+    var sc=score(parsed);
+    if(sc>bestScore||(sc===bestScore&&sc>0&&frag.length>bestLen)){
+      best=parsed;bestScore=sc;bestLen=frag.length;
+    }
+  }
+  return bestScore>0?best:null;
+}
+
+/* Normalise one raw AI item into {municipality,date,amount,site,gift,problems}.
+   date is "" when missing; problems lists "municipality"/"amount"/"date"
+   for values that are present but unusable (or required but missing). */
+function normalizeAiDonation(raw){
+  var out={municipality:"",date:"",amount:null,site:null,gift:null,problems:[]};
+  if(!raw||typeof raw!=="object")return out;
+  var muni=raw.municipality!=null?raw.municipality:(raw.name!=null?raw.name:raw["自治体名"]);
+  if(typeof muni==="string")out.municipality=muni.trim();
+  if(!out.municipality)out.problems.push("municipality");
+  var amt=raw.amount!=null?raw.amount:(raw["寄付金額"]!=null?raw["寄付金額"]:raw["金額"]);
+  if(typeof amt==="string")amt=parseFloat(amt.replace(/[,\s円¥]/g,""));
+  if(typeof amt==="number"&&isFinite(amt)&&amt>0)out.amount=Math.round(amt);
+  else out.problems.push("amount");
+  var d=raw.date!=null?raw.date:raw["寄付日"];
+  if(typeof d==="string"&&d.trim()){
+    var s=d.trim(),m=null;
+    if((m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s))||(m=/^(\d{4})\/(\d{1,2})\/(\d{1,2})/.exec(s))||(m=/^(\d{4})年(\d{1,2})月(\d{1,2})日/.exec(s))){
+      var y=+m[1],mo=+m[2],da=+m[3];
+      var dt=new Date(Date.UTC(y,mo-1,da));
+      if(dt.getUTCFullYear()===y&&dt.getUTCMonth()===mo-1&&dt.getUTCDate()===da){
+        out.date=y+"-"+String(mo).padStart(2,"0")+"-"+String(da).padStart(2,"0");
+      }else out.problems.push("date");
+    }else out.problems.push("date");
+  }
+  if(typeof raw.site==="string"&&raw.site.trim())out.site=raw.site.trim();
+  if(typeof raw.gift==="string"&&raw.gift.trim())out.gift=raw.gift.trim();
+  return out;
+}
+
+/* Match a municipality name from AI output against the static list.
+   Accepts "熊本県球磨村", "熊本県 球磨村", "熊本球磨村", "球磨村" (when the
+   name is unique nationwide) and ward suffixes like "神奈川県横浜市港北区".
+   Returns {status:"matched",pref,name,display},
+   {status:"ambiguous",candidates:[{pref,name,display}...]} or
+   {status:"unmatched"}. Never guesses between same-name municipalities. */
+function matchMunicipality(input,municipalities){
+  if(!input||typeof input!=="string")return {status:"unmatched"};
+  var s=input.replace(/[\s　]/g,"").replace(/(役場|役所)$/,"");
+  if(!s)return {status:"unmatched"};
+  var exact=[],prefix=[],nameOnly=[],namePrefix=[];
+  Object.keys(municipalities).forEach(function(pref){
+    var prefShort=pref.replace(/[都道府県]$/,"");
+    municipalities[pref].forEach(function(name){
+      var entry={pref:pref,name:name,display:pref+" "+name};
+      var full=pref+name,fullShort=prefShort+name;
+      if(s===full||s===fullShort)exact.push(entry);
+      else if(s.indexOf(full)===0)prefix.push({entry:entry,len:full.length});
+      else if(s.indexOf(fullShort)===0)prefix.push({entry:entry,len:fullShort.length});
+      if(s===name)nameOnly.push(entry);
+      else if(s.indexOf(name)===0)namePrefix.push({entry:entry,len:name.length});
+    });
+  });
+  function pick(list){
+    if(list.length===1)return {status:"matched",pref:list[0].pref,name:list[0].name,display:list[0].display};
+    if(list.length>1)return {status:"ambiguous",candidates:list};
+    return null;
+  }
+  function pickLongest(list){
+    if(!list.length)return null;
+    var maxLen=Math.max.apply(null,list.map(function(x){return x.len}));
+    return pick(list.filter(function(x){return x.len===maxLen}).map(function(x){return x.entry}));
+  }
+  return pick(exact)||pickLongest(prefix)||pick(nameOnly)||pickLongest(namePrefix)||{status:"unmatched"};
+}
+
+/* A candidate counts as a possible duplicate when municipality and amount
+   match an existing donation and the dates do not rule it out (equal, or
+   one side missing). */
+function isDuplicateDonation(candidate,existing){
+  var norm=function(v){return String(v||"").replace(/[\s　]/g,"")};
+  return existing.some(function(d){
+    return norm(d.name)===norm(candidate.name)&&d.amount===candidate.amount&&
+      (!candidate.date||!d.date||d.date===candidate.date);
+  });
+}
+
+var aiPreviewItems=[];
+function setAiImportMsg(text,isErr){
+  var msg=$("aiImportMsg");
+  msg.textContent=text;
+  msg.classList.toggle("err",!!isErr);
+}
+$("aiPromptCopyBtn").addEventListener("click",function(){
+  function done(){showToast("プロンプトをコピーしました",false);setAiImportMsg("コピーしました。AIに貼り付けて、続けて寄付完了メールを貼って送信してください。",false);}
+  function fail(){showToast("コピーできませんでした",true);setAiImportMsg("コピーできませんでした。ブラウザのクリップボード許可を確認してください。",true);}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(AI_IMPORT_PROMPT).then(done,fail);}
+  else{
+    var ta=document.createElement("textarea");
+    ta.value=AI_IMPORT_PROMPT;ta.style.position="fixed";ta.style.opacity="0";
+    document.body.appendChild(ta);ta.focus();ta.select();
+    var ok=false;
+    try{ok=document.execCommand("copy");}catch(e){ok=false;}
+    ta.remove();
+    if(ok)done();else fail();
+  }
+});
+function aiItemDisplayName(item){
+  if(item.match.status==="matched")return item.match.display;
+  if(item.match.status==="ambiguous"&&item.chosenDisplay)return item.chosenDisplay;
+  return item.data.municipality;
+}
+function updateAiConfirmLabel(){
+  var n=aiPreviewItems.filter(function(it){return it.checkbox&&it.checkbox.checked}).length;
+  $("aiImportConfirmBtn").textContent="選択した"+n+"件を追加する";
+}
+function renderAiPreview(){
+  var rows=$("aiPreviewRows");
+  rows.innerHTML="";
+  $("aiPreviewTitle").textContent="取り込む内容の確認（"+aiPreviewItems.length+"件）";
+  aiPreviewItems.forEach(function(item,idx){
+    var row=document.createElement("div");row.className="ai-row";
+    var check=document.createElement("input");
+    check.type="checkbox";
+    check.setAttribute("aria-label",(item.data.municipality||"自治体不明")+"の寄付を取り込む");
+    check.checked=item.importable&&!item.duplicate;
+    check.disabled=!item.importable;
+    check.addEventListener("change",updateAiConfirmLabel);
+    item.checkbox=check;
+    row.appendChild(check);
+    var main=document.createElement("div");main.className="ai-row-main";
+    var title=document.createElement("div");
+    var nameEl=document.createElement("span");nameEl.className="ai-row-name";
+    nameEl.textContent=item.match.status==="matched"?item.match.display:(item.data.municipality||"自治体名なし");
+    title.appendChild(nameEl);
+    function badge(text,cls){
+      var b=document.createElement("span");b.className="ai-badge "+cls;b.textContent=text;title.appendChild(b);
+    }
+    if(item.match.status==="unmatched"&&item.data.municipality)badge("自治体が特定できません","err");
+    if(item.data.problems.indexOf("municipality")!==-1)badge("自治体名がありません","err");
+    if(item.data.problems.indexOf("amount")!==-1)badge("金額が読み取れません","err");
+    if(item.data.problems.indexOf("date")!==-1)badge("寄付日が読み取れません","warn");
+    if(item.duplicate)badge("登録済みの可能性","warn");
+    main.appendChild(title);
+    var meta=document.createElement("div");meta.className="ai-row-meta";
+    var parts=[];
+    parts.push(item.data.amount!=null?yen(item.data.amount):"金額不明");
+    parts.push("寄付日："+(item.data.date?fmtDate(item.data.date):"未入力"));
+    if(item.data.site)parts.push(item.data.site);
+    if(item.data.gift)parts.push(item.data.gift);
+    meta.textContent=parts.join(" ／ ");
+    main.appendChild(meta);
+    if(item.match.status==="ambiguous"){
+      var candLabel=document.createElement("label");
+      candLabel.className="ai-portal-label";
+      candLabel.textContent="同じ名前の自治体が複数あります。選んでください";
+      var candSel=document.createElement("select");
+      candSel.setAttribute("aria-label","自治体の候補");
+      var ph=document.createElement("option");ph.value="";ph.textContent="自治体を選ぶ";candSel.appendChild(ph);
+      item.match.candidates.forEach(function(c){
+        var o=document.createElement("option");o.value=c.display;o.textContent=c.display;candSel.appendChild(o);
+      });
+      candSel.addEventListener("change",function(){item.chosenDisplay=candSel.value;});
+      item.candidateSelect=candSel;
+      main.appendChild(candLabel);
+      main.appendChild(candSel);
+    }
+    if(item.importable){
+      var portalLabel=document.createElement("label");
+      portalLabel.className="ai-portal-label";
+      portalLabel.textContent="申請窓口（ワンストップ申請先）";
+      var portalSel=document.createElement("select");
+      portalSel.setAttribute("aria-label","申請窓口");
+      for(var i=0;i<fPortal.options.length;i++){
+        var src=fPortal.options[i];
+        var o2=document.createElement("option");o2.value=src.value;o2.textContent=src.textContent;
+        portalSel.appendChild(o2);
+      }
+      item.portalSelect=portalSel;
+      main.appendChild(portalLabel);
+      main.appendChild(portalSel);
+    }
+    row.appendChild(main);
+    rows.appendChild(row);
+  });
+  $("aiPreview").hidden=false;
+  updateAiConfirmLabel();
+}
+$("aiImportParseBtn").addEventListener("click",function(){
+  var text=$("aiImportText").value.trim();
+  if(!text){setAiImportMsg("AIの出力を貼り付けてください。",true);return;}
+  var parsed=extractAiJson(text);
+  if(parsed==null){
+    $("aiPreview").hidden=true;aiPreviewItems=[];
+    setAiImportMsg("JSONが見つかりませんでした。AIの出力（JSON）をそのまま貼り付けてください。",true);
+    return;
+  }
+  var list=Array.isArray(parsed)?parsed:(Array.isArray(parsed.donations)?parsed.donations:[parsed]);
+  list=list.filter(function(v){return v&&typeof v==="object"});
+  if(!list.length){
+    $("aiPreview").hidden=true;aiPreviewItems=[];
+    setAiImportMsg("取り込める寄付が見つかりませんでした。",true);
+    return;
+  }
+  var seen=[];
+  aiPreviewItems=list.map(function(raw){
+    var data=normalizeAiDonation(raw);
+    var match=matchMunicipality(data.municipality,MUNICIPALITIES);
+    var importable=match.status!=="unmatched"&&data.problems.indexOf("amount")===-1;
+    var display=match.status==="matched"?match.display:data.municipality;
+    var candidate={name:display,amount:data.amount,date:data.date};
+    var duplicate=importable&&(isDuplicateDonation(candidate,donations)||isDuplicateDonation(candidate,seen));
+    if(importable)seen.push(candidate);
+    return {data:data,match:match,importable:importable,duplicate:duplicate,chosenDisplay:"",checkbox:null,candidateSelect:null,portalSelect:null};
+  });
+  renderAiPreview();
+  var ng=aiPreviewItems.filter(function(it){return !it.importable}).length;
+  var dup=aiPreviewItems.filter(function(it){return it.duplicate}).length;
+  var msg=aiPreviewItems.length+"件を読み取りました。内容を確認して追加してください。";
+  if(dup)msg+=" 登録済みの可能性がある"+dup+"件はチェックを外しています。";
+  if(ng)msg+=" 取り込めない"+ng+"件は理由を表示しています。";
+  setAiImportMsg(msg,false);
+});
+$("aiImportCancelBtn").addEventListener("click",function(){
+  $("aiPreview").hidden=true;aiPreviewItems=[];
+  setAiImportMsg("",false);
+});
+$("aiImportConfirmBtn").addEventListener("click",function(){
+  var chosen=aiPreviewItems.filter(function(it){return it.checkbox&&it.checkbox.checked});
+  if(!chosen.length){setAiImportMsg("追加する寄付にチェックを入れてください。",true);return;}
+  for(var i=0;i<chosen.length;i++){
+    if(chosen[i].match.status==="ambiguous"&&!chosen[i].chosenDisplay){
+      setAiImportMsg("同じ名前の自治体が複数ある寄付は、候補から自治体を選んでください。",true);
+      if(chosen[i].candidateSelect)chosen[i].candidateSelect.focus();
+      return;
+    }
+  }
+  var years=[];
+  chosen.forEach(function(item){
+    var dateVal=item.data.date||"";
+    var year=dateVal?parseInt(dateVal.slice(0,4),10):selectedYear;
+    if(years.indexOf(year)===-1)years.push(year);
+    donations.push({id:nextId++,name:aiItemDisplayName(item),amount:item.data.amount,date:dateVal,
+      portal:item.portalSelect?item.portalSelect.value:"",done:false,year:year});
+  });
+  if(years.length===1&&years[0]!==selectedYear){selectedYear=years[0];userPickedYear=true;updateYearUI();}
+  var skipped=aiPreviewItems.length-chosen.length;
+  $("aiPreview").hidden=true;aiPreviewItems=[];
+  $("aiImportText").value="";
+  renderDonations();
+  showToast(chosen.length+"件の寄付を追加しました",false);
+  setAiImportMsg(chosen.length+"件の寄付を追加しました。"+(skipped?" 追加しなかった寄付が"+skipped+"件あります。":"")+"申請窓口が未設定の寄付は、自治体からの案内で確認してください。",false);
+  document.querySelector(".progress-card").scrollIntoView({behavior:"smooth",block:"nearest"});
 });
 
 /* Settings bottom sheet: income/family/dependents/advanced live here now.
