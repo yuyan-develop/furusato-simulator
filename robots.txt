@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://yuyan-develop.github.io/furusato-simulator/sitemap.xml
+Sitemap: https://furusato-simulator-9yv.pages.dev/sitemap.xml
