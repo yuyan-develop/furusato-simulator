@@ -146,6 +146,16 @@ check(
   !/mail-import|mailImport/.test(html)
 );
 
+// 14. dl の中身は dt / dd（とそれらを包む div）だけであること
+// 2026-12-21 の PageSpeed Insights で、dl.quick-facts 内の p 要素が
+// ユーザー補助 97 点の要因として指摘された。補足文は dd.qf-note に置く。
+const dlBlocks = [...html.matchAll(/<dl\b[^>]*>([\s\S]*?)<\/dl>/g)].map((m) => m[1]);
+check(
+  "dl contains only dt/dd/div (no p)",
+  dlBlocks.length > 0 && dlBlocks.every((inner) => !/<p[\s>]/.test(inner)),
+  `${dlBlocks.length} dl blocks`
+);
+
 if (failures.length) {
   console.error(`\n${failures.length} a11y check(s) failed`);
   process.exit(1);

@@ -229,10 +229,10 @@ const portalApi = vm.runInContext(
   vm.createContext({}),
 );
 const { ONESTOP_PORTALS, normalizeDonationSite, lookupOneStopPortal } = portalApi;
-check("verified portal entries embedded: 11", ONESTOP_PORTALS.length === 11);
+check("verified portal entries embedded: 229", ONESTOP_PORTALS.length === 229);
 check(
-  "verified portal municipalities embedded: 7",
-  new Set(ONESTOP_PORTALS.map((e) => e.city_code)).size === 7,
+  "verified portal municipalities embedded: 225",
+  new Set(ONESTOP_PORTALS.map((e) => e.city_code)).size === 225,
 );
 check(
   "every portal entry keeps source and checked date",
@@ -268,6 +268,12 @@ for (const [display, site, portal] of [
   ["静岡県 磐田市", "マイメガホン", "自治体マイページ"],
   ["群馬県 太田市", "さとふる", "さとふるアプリdeワンストップ申請"],
   ["群馬県 太田市", "Yahoo!ふるさと納税", "Yahoo!ショッピングアプリでワンストップ電子申請"],
+  // 政令指定都市は市レベルで保持し、区名は市に変換して引く
+  ["福岡県 福岡市", "楽天ふるさと納税", "ふるまど"],
+  ["福岡県 福岡市博多区", "楽天ふるさと納税", "ふるまど"],
+  ["愛知県 名古屋市中区", "楽天ふるさと納税", "自治体マイページ"],
+  ["神奈川県 川崎市川崎区", "楽天ふるさと納税", "ふるまど"],
+  ["埼玉県 さいたま市浦和区", "楽天ふるさと納税", "自治体マイページ"],
 ]) {
   const r = lookupOneStopPortal(display, site);
   check(`portal auto: ${display} x ${site}`, r.status === "auto" && r.portal === portal, JSON.stringify(r));
@@ -291,7 +297,7 @@ check(
 // データに無い組み合わせ・site不明は自動設定しない
 check(
   "portal unknown municipality",
-  eq(lookupOneStopPortal("福岡県 福岡市", "楽天ふるさと納税"),
+  eq(lookupOneStopPortal("新潟県 新潟市", "楽天ふるさと納税"),
     { status: "unknown", portal: "", candidates: [], reason: "no-data" }),
 );
 check(
@@ -310,6 +316,20 @@ check(
   "portal municipality unresolved",
   lookupOneStopPortal("", "楽天ふるさと納税").reason === "municipality-unknown",
 );
+
+// 区レベルの直接エントリがあれば市レベルより優先する（将来の例外用）
+{
+  ONESTOP_PORTALS.push({
+    city_code: "40132", prefecture: "福岡県", municipality: "福岡市博多区",
+    donation_site: "rakuten", candidates: ["自治体マイページ"],
+    checked_at: "2026-12-24", source_url: "https://example.invalid/",
+  });
+  const direct = lookupOneStopPortal("福岡県 福岡市博多区", "楽天ふるさと納税");
+  check("portal ward direct entry wins over city", direct.status === "auto" && direct.portal === "自治体マイページ", JSON.stringify(direct));
+  const viaCity = lookupOneStopPortal("福岡県 福岡市東区", "楽天ふるさと納税");
+  check("portal other ward falls back to city", viaCity.status === "auto" && viaCity.portal === "ふるまど", JSON.stringify(viaCity));
+  ONESTOP_PORTALS.pop();
+}
 
 // 候補の窓口はすべて申請窓口プルダウンの選択肢にある（保存形式 portal に入る）
 for (const e of ONESTOP_PORTALS) {
