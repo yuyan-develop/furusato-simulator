@@ -229,10 +229,10 @@ const portalApi = vm.runInContext(
   vm.createContext({}),
 );
 const { ONESTOP_PORTALS, normalizeDonationSite, lookupOneStopPortal } = portalApi;
-check("verified portal entries embedded: 229", ONESTOP_PORTALS.length === 229);
+check("verified portal entries embedded: 232", ONESTOP_PORTALS.length === 232);
 check(
-  "verified portal municipalities embedded: 225",
-  new Set(ONESTOP_PORTALS.map((e) => e.city_code)).size === 225,
+  "verified portal municipalities embedded: 228",
+  new Set(ONESTOP_PORTALS.map((e) => e.city_code)).size === 228,
 );
 check(
   "every portal entry keeps source and checked date",
